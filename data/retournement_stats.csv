@@ -1,0 +1,3 @@
+periode,episodes,taux_reel_pct,taux_annonce_moyen_pct,gain_brier_pct,auc,lift_quintile_haut
+2018–2022 (construction),3504,18.6,22.7,0.9,0.597,1.43
+2023–2026 (hors construction),4008,23.0,22.8,-9.0,0.453,0.96

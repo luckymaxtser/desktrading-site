@@ -1,0 +1,109 @@
+mois,apport_ichimoku,apport_multiplicateur,regime
+2018-01,1.33,0.01,Sans tendance
+2018-02,-0.81,0.22,Sans tendance
+2018-03,0.58,0.07,Sans tendance
+2018-04,-0.58,-0.12,Sans tendance
+2018-05,0.81,2.75,Sans tendance
+2018-06,1.73,-0.26,Baissier
+2018-07,-2.08,-1.19,Baissier
+2018-08,0.41,1.15,Baissier
+2018-09,0.87,-0.19,Baissier
+2018-10,-0.74,1.26,Baissier
+2018-11,2.09,-0.0,Baissier
+2018-12,-0.4,-0.0,Baissier
+2019-01,1.08,0.52,Baissier
+2019-02,-1.19,0.36,Baissier
+2019-03,-0.1,0.11,Baissier
+2019-04,5.85,0.0,Sans tendance
+2019-05,5.58,-0.0,Sans tendance
+2019-06,0.08,0.0,Haussier
+2019-07,-0.21,0.19,Haussier
+2019-08,-0.02,-0.33,Haussier
+2019-09,1.03,-0.17,Haussier
+2019-10,-1.26,-0.02,Sans tendance
+2019-11,1.32,0.39,Sans tendance
+2019-12,3.46,-0.0,Baissier
+2020-01,-0.68,-0.5,Baissier
+2020-02,-0.85,1.08,Sans tendance
+2020-03,2.03,2.54,Baissier
+2020-04,0.9,0.69,Baissier
+2020-05,-1.06,-0.11,Haussier
+2020-06,-1.4,-0.0,Haussier
+2020-07,4.29,-0.54,Haussier
+2020-08,-0.03,0.0,Haussier
+2020-09,-1.21,-0.16,Haussier
+2020-10,0.29,2.46,Haussier
+2020-11,10.87,3.74,Haussier
+2020-12,4.33,0.0,Haussier
+2021-01,1.07,-0.29,Haussier
+2021-02,1.53,0.89,Haussier
+2021-03,2.31,0.0,Haussier
+2021-04,0.72,0.29,Haussier
+2021-05,0.25,0.98,Haussier
+2021-06,-0.96,0.12,Sans tendance
+2021-07,-0.71,0.46,Sans tendance
+2021-08,3.84,-5.76,Haussier
+2021-09,-1.01,0.96,Baissier
+2021-10,0.82,0.29,Sans tendance
+2021-11,-0.84,0.0,Haussier
+2021-12,-0.75,-2.41,Haussier
+2022-01,4.61,2.99,Sans tendance
+2022-02,-1.08,-0.13,Sans tendance
+2022-03,-0.31,-0.01,Baissier
+2022-04,-0.4,0.92,Baissier
+2022-05,2.24,-0.36,Baissier
+2022-06,4.16,0.0,Baissier
+2022-07,-1.09,-0.0,Baissier
+2022-08,0.51,0.09,Baissier
+2022-09,-0.94,0.41,Baissier
+2022-10,-0.44,-0.26,Baissier
+2022-11,0.15,2.5,Baissier
+2022-12,0.31,-0.0,Baissier
+2023-01,1.6,-1.06,Sans tendance
+2023-02,-2.15,-0.7,Haussier
+2023-03,-0.68,0.47,Haussier
+2023-04,-0.03,-0.13,Haussier
+2023-05,-0.22,0.07,Haussier
+2023-06,0.09,-0.05,Haussier
+2023-07,0.87,0.72,Haussier
+2023-08,-0.14,-0.13,Haussier
+2023-09,-0.33,-0.1,Sans tendance
+2023-10,-0.75,-1.77,Haussier
+2023-11,2.63,-0.45,Haussier
+2023-12,6.96,0.0,Haussier
+2024-01,-0.57,-0.12,Haussier
+2024-02,3.02,2.49,Haussier
+2024-03,3.01,0.0,Haussier
+2024-04,-2.04,0.05,Haussier
+2024-05,-0.2,0.52,Haussier
+2024-06,-1.2,-1.84,Haussier
+2024-07,-0.21,0.98,Haussier
+2024-08,0.11,1.32,Sans tendance
+2024-09,-0.85,-0.42,Sans tendance
+2024-10,-1.95,0.15,Sans tendance
+2024-11,5.7,0.66,Haussier
+2024-12,-1.91,-0.45,Haussier
+2025-01,-0.07,-0.48,Haussier
+2025-02,1.96,0.64,Haussier
+2025-03,1.24,-0.14,Haussier
+2025-04,-0.6,0.04,Sans tendance
+2025-05,1.45,0.42,Haussier
+2025-06,-0.87,-1.21,Haussier
+2025-07,2.13,0.84,Haussier
+2025-08,-0.03,-0.5,Haussier
+2025-09,-0.59,2.04,Haussier
+2025-10,-1.9,0.27,Haussier
+2025-11,4.01,3.01,Sans tendance
+2025-12,-0.88,-0.0,Baissier
+2026-01,-0.04,0.77,Baissier
+2026-02,0.54,-0.0,Baissier
+2026-03,-1.68,0.0,Baissier
+2026-04,-1.12,0.0,Baissier
+2026-05,0.03,0.15,Baissier
+2026-06,1.4,-0.34,Baissier
+2026-07,-0.91,-0.14,Baissier
+2026-08,1.94,-2.02,Baissier
+2026-09,3.1,0.0,Haussier
+2026-10,0.04,0.04,Haussier
+2026-11,4.71,3.38,Baissier
+2026-12,5.6,-0.0,Baissier

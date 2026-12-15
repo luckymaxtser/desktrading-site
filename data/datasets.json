@@ -1,0 +1,180 @@
+{
+ "__genere": "15/12/2026 23:22 UTC",
+ "capital": {
+  "file": "capital.csv"
+ },
+ "decisions": {
+  "file": "decisions.csv"
+ },
+ "historique": {
+  "file": "historique.csv"
+ },
+ "ichimoku": {
+  "file": "ichimoku.csv"
+ },
+ "mensuel": {
+  "file": "mensuel.csv"
+ },
+ "meta": {
+  "file": "meta.csv"
+ },
+ "ordres": {
+  "file": "ordres.csv"
+ },
+ "positions": {
+  "file": "positions.csv"
+ },
+ "signaux_4h": {
+  "file": "signaux_4h.csv"
+ },
+ "stats": {
+  "file": "stats.csv"
+ },
+ "melange_capital": {
+  "file": "melange_capital.csv"
+ },
+ "melange_suivi": {
+  "file": "melange_suivi.csv"
+ },
+ "melange_reequilibrages": {
+  "file": "melange_reequilibrages.csv"
+ },
+ "melange_stats": {
+  "file": "melange_stats.csv"
+ },
+ "melange_meta": {
+  "file": "melange_meta.csv"
+ },
+ "etf_capital": {
+  "file": "etf_tableau.json"
+ },
+ "etf_decisions": {
+  "file": "etf_tableau.json"
+ },
+ "etf_exposition": {
+  "file": "etf_tableau.json"
+ },
+ "etf_mensuel": {
+  "file": "etf_tableau.json"
+ },
+ "etf_meta": {
+  "file": "etf_tableau.json"
+ },
+ "etf_ordres": {
+  "file": "etf_tableau.json"
+ },
+ "etf_signaux": {
+  "file": "etf_tableau.json"
+ },
+ "etf_stats": {
+  "file": "etf_tableau.json"
+ },
+ "dg_achatvente": {
+  "file": "achat_vente.csv"
+ },
+ "dg_apports": {
+  "file": "apports.csv"
+ },
+ "dg_campagnes": {
+  "file": "campagnes.csv"
+ },
+ "dg_campres": {
+  "file": "campagnes_resume.csv"
+ },
+ "dg_capital": {
+  "file": "capital_long.csv"
+ },
+ "dg_corr": {
+  "file": "correlation_regime.csv"
+ },
+ "dg_frais": {
+  "file": "frais.csv"
+ },
+ "dg_ic": {
+  "file": "ic_momentum.csv"
+ },
+ "dg_lien": {
+  "file": "lien_btc.csv"
+ },
+ "dg_reculs": {
+  "file": "pires_reculs.csv"
+ },
+ "dg_regimes": {
+  "file": "regimes.csv"
+ },
+ "dg_retcal": {
+  "file": "retournement_calibration.csv"
+ },
+ "dg_retstats": {
+  "file": "retournement_stats.csv"
+ },
+ "dg_stops": {
+  "file": "stops.csv"
+ },
+ "dg_tranches": {
+  "file": "signal_tranches.csv"
+ },
+ "dg_mc_crypto": {
+  "file": "mc_crypto.csv"
+ },
+ "dg_mc_etf": {
+  "file": "mc_etf.csv"
+ },
+ "dg_mc_melange": {
+  "file": "mc_melange.csv"
+ },
+ "dge_actifs": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_annees": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_campagnes": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_capital": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_chiffres": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_crises": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_d7_comparaison": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_d7_derniers": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_d7_episodes": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_d7_predictif": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_d7_regimes": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_d7_trades": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_moteurs": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_moteurs_annees": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_panique_signal": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_reculs": {
+  "file": "etf_diagnostic.json"
+ },
+ "dge_regimes": {
+  "file": "etf_diagnostic.json"
+ },
+ "parametres": {
+  "file": "architecture.json"
+ }
+}

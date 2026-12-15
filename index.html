@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktrading — suivi quotidien (Valhalla 1.0)</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+:root{--font-anthropic-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--font-anthropic-serif:Georgia,serif;
+--color-fg:#1a1a1a;--color-fg-muted:#666;--color-bg:#fff;--color-panel:#f7f7f5;--color-border-line:rgba(0,0,0,.12);--color-ok:#0a8a3a;--color-bad:#d23b3b;
+--cds-chart-axis:#c2c2c2;--cds-chart-grid:#e7e7e7;--cds-chart-muted:#878787;--cds-chart-reference:#9a9a9a;--cds-chart-status-critical:#dc3c3d;
+--cds-gap-md:12px;--cds-gap-lg:16px;--cds-gap-xl:24px;--cds-pad-lg:16px;--cds-radius:8px;--cds-font-size-caption:12px;--cds-font-size-body:14px;--cds-font-size-heading:18px;
+--cds-text-secondary:#666;--cds-surface-popover:#fff;--cds-shadow-popover:0 4px 16px rgba(0,0,0,.15);--cds-border:rgba(0,0,0,.12)}
+@media (prefers-color-scheme:dark){:root{--color-fg:#efefef;--color-fg-muted:#a0a0a0;--color-bg:#161616;--color-panel:#1f1f1f;--color-border-line:rgba(255,255,255,.13);
+--color-ok:#35c46f;--color-bad:#f06c6c;--cds-chart-axis:#474747;--cds-chart-grid:#2e2e2e;--cds-chart-muted:#8f8f8f;--cds-chart-reference:#777;
+--cds-text-secondary:#a0a0a0;--cds-surface-popover:#262626;--cds-border:rgba(255,255,255,.13)}}
+html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(--font-anthropic-sans)}
+#dash-root{max-width:1180px;margin:0 auto;padding:16px}
+:where(#dash-root) svg text{fill:var(--color-fg-muted);font-size:11px;font-family:var(--font-anthropic-sans)}
+.dash-select{font:inherit;font-size:13px;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:6px;padding:4px 8px}
+.site-pied{max-width:1180px;margin:8px auto 32px;padding:0 16px;font-size:12px;color:var(--color-fg-muted)}
+</style>
+<script src="dash-shim.js"></script>
+</head><body><div id="dash-root">
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.dt{font-family:var(--font-anthropic-sans);color:var(--color-fg);--up:var(--color-ok);--dn:var(--color-bad)}
+.dt *{box-sizing:border-box;min-width:0}
+.dt-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--cds-gap-md)}
+.dt-h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:clamp(28px,4vw,42px);line-height:1.08;letter-spacing:-.01em;margin:0 0 6px}
+.dt-lead{font-size:var(--cds-font-size-body);color:var(--color-fg-muted);margin:0;max-width:72ch;line-height:1.5}
+.dt-lead b{color:var(--color-fg);font-weight:600}
+.dt-meta{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:6px 0 0}
+.dt-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md);margin:var(--cds-gap-lg) 0}
+.dt-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg)}
+.dt-kl{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.dt-kv{font-family:var(--font-anthropic-serif);font-size:clamp(24px,2.6vw,32px);line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:2px}
+.dt-ks{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-top:4px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.dt-tabs{display:flex;gap:2px;flex-wrap:nowrap;overflow-x:auto;border-bottom:1px solid var(--color-border-line);margin:0 0 var(--cds-gap-lg)}
+.dt-tab{white-space:nowrap;appearance:none;border:0;background:none;padding:10px 14px;font:inherit;font-size:15px;color:var(--color-fg-muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.dt-tab:hover{color:var(--color-fg)}
+.dt-tab[aria-selected="true"]{color:var(--color-fg);border-bottom-color:var(--color-fg);font-weight:600}
+.dt-h2{font-size:var(--cds-font-size-heading);font-weight:600;margin:0 0 4px}
+.dt-sub{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:0 0 12px}
+.dt-sec{margin-bottom:var(--cds-gap-xl)}
+.dt-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.dt-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dt-pill{appearance:none;border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
+.dt-pill[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.dt-assets{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--cds-gap-md)}
+.dt-fig{position:relative;width:100%}
+.dt-fig>svg{display:block;width:100%;overflow:visible}
+.dt-fig svg text{font-family:var(--font-anthropic-sans);font-size:11px;fill:var(--cds-text-secondary)}
+.dt-fig .axis path,.dt-fig .axis line{stroke:var(--cds-chart-axis)}
+.dt-fig .grid line{stroke:var(--cds-chart-grid)}
+.dt-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.45;white-space:nowrap;z-index:5;color:var(--color-fg)}
+.dt-tip b{font-weight:600}
+.dt-asset{display:flex;flex-direction:column;gap:12px}
+.dt-ahead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dt-aname{font-size:20px;font-weight:600}
+.dt-aprice{font-variant-numeric:tabular-nums;color:var(--color-fg-muted);font-size:14px}
+.dt-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.dt-badge.l{background:color-mix(in srgb,var(--up) 18%,transparent);color:var(--up)}
+.dt-badge.s{background:color-mix(in srgb,var(--dn) 18%,transparent);color:var(--dn)}
+.dt-badge.n{background:color-mix(in srgb,var(--color-fg) 10%,transparent);color:var(--color-fg-muted)}
+.dt-kvrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dt-kvrow div{font-variant-numeric:tabular-nums}
+.dt-kvrow span{display:block;font-size:12px;color:var(--color-fg-muted);white-space:nowrap}
+.dt-kvrow em{display:block;font-style:normal;font-size:12px;color:var(--color-fg-muted)}
+.dt-why{border-top:1px solid var(--color-border-line);padding-top:10px;display:flex;flex-direction:column;gap:7px}
+.dt-wl{display:grid;grid-template-columns:120px minmax(0,1fr) 56px;gap:8px;align-items:center;font-size:13px}
+.dt-wl .lab{color:var(--color-fg-muted);white-space:nowrap}
+.dt-wl .val{text-align:right;font-variant-numeric:tabular-nums}
+.dt-bar{position:relative;height:10px;background:color-mix(in srgb,var(--color-fg) 7%,transparent);border-radius:5px}
+.dt-bar i{position:absolute;top:0;bottom:0;border-radius:5px}
+.dt-bar b{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--cds-chart-axis)}
+.dt-chips{display:flex;flex-wrap:wrap;gap:6px}
+.dt-chip{white-space:nowrap;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--color-border-line)}
+.dt-chip.ok{border-color:color-mix(in srgb,var(--up) 50%,transparent);color:var(--up)}
+.dt-chip.no{color:var(--color-fg-muted)}
+.dt-order{font-size:13px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--color-fg) 5%,transparent);color:var(--color-fg-muted)}
+.dt-act{padding:10px 12px;border-radius:8px;border-left:3px solid var(--color-fg);background:color-mix(in srgb,var(--color-fg) 6%,transparent);font-size:14px;line-height:1.45}
+.dt-act.s{border-left-color:var(--dn);background:color-mix(in srgb,var(--dn) 9%,transparent)}
+.dt-act.l{border-left-color:var(--up);background:color-mix(in srgb,var(--up) 9%,transparent)}
+.dt-act .t{display:block;font-size:12px;color:var(--color-fg-muted);margin-bottom:2px}
+.dt-act b{font-weight:600}
+.dt-stop{font-size:12px;color:var(--color-fg-muted)}
+.dt-wl.wide{grid-template-columns:120px minmax(0,1fr)}
+.dt-wl.wide .val{text-align:left}
+.dt-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:var(--cds-gap-md)}
+.dt-scroll{overflow-x:auto}
+.dt-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.dt-table th{text-align:right;font-weight:600;color:var(--color-fg-muted);padding:6px 8px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.dt-table td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.dt-table th:first-child,.dt-table td:first-child{text-align:left}
+.dt-heat{display:grid;gap:3px;font-size:12px;font-variant-numeric:tabular-nums}
+.dt-heat div{padding:7px 2px;text-align:center;border-radius:4px;white-space:nowrap}
+.dt-heat .hd{color:var(--color-fg-muted);background:none}
+.dt-tall{max-height:420px;overflow:auto}
+.dt-note{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-top:8px}
+.dt-sel{min-width:120px}
+.dt-list{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
+.dt-list li{margin-bottom:6px}
+@media (max-width:600px){.dt-kvrow{gap:10px}.dt-kvrow b{font-size:13px}.dt-kvrow em{font-size:11px}.dt-wl.wide{grid-template-columns:104px minmax(0,1fr)}.dt-wl{grid-template-columns:104px minmax(0,1fr) 46px;font-size:12px}.dt-heat{font-size:10px}.dt-heat div{padding:6px 0}}
+.dt-mkts .dt-pill{font-size:15px;padding:8px 18px;min-height:40px}
+.dt-anote{font-size:12px;color:var(--color-fg-muted);margin-top:2px}
+.dt-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;counter-reset:st}
+.dt-step{position:relative;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:12px 14px;background:var(--color-bg);display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45}
+.dt-step b{font-size:14px;font-weight:600}
+.dt-step span{color:var(--color-fg-muted)}
+.dt-step.dt-pair{border-color:color-mix(in srgb,var(--up) 45%,var(--color-border-line))}
+.dt-ptab td{white-space:normal;vertical-align:top;text-align:left}
+.dt-ptab th{text-align:left}
+.dt-ptab .dt-pmod{font-weight:600;white-space:nowrap}
+.dt-ptab .dt-pval{font-variant-numeric:tabular-nums;min-width:9em}
+.dt-ptab .dt-pexp{color:var(--color-fg-muted);min-width:16em}
+</style>
+
+<div class="dt" id="desktrading">
+  <div class="dt-top">
+    <div>
+      <h1 class="dt-h1" id="titre">Desktrading, suivi quotidien — Valhalla 1.0</h1>
+    </div>
+    <div class="dt-ctl dt-mkts" role="group" aria-label="Marché">
+      <button class="dt-pill" data-mkt="crypto" aria-pressed="true">Crypto</button>
+      <button class="dt-pill" data-mkt="etf" aria-pressed="false">ETF</button>
+      <button class="dt-pill" data-mkt="melange" aria-pressed="false">Mélange 60/40</button>
+    </div>
+  </div>
+
+  <div id="m-crypto" class="dt-market">
+  <p class="dt-lead" id="resume">Au <b data-draw="r-date" data-source="meta" data-field="derniere_bougie" data-row="0">—</b>, le portefeuille fictif vaut <b data-draw="r-cap" data-source="stats" data-field="capital" data-where="version=Version v5.1">—</b> USDT, soit <b data-draw="r-tot" data-source="stats" data-field="rendement_total_pct" data-where="version=Version v5.1">—</b> % depuis le 1er janvier 2025. Sur la même période, BTC acheté et gardé fait <b data-draw="r-btc" data-source="btc_total">—</b> %.</p>
+  <p class="dt-meta">Paper trading : aucun ordre réel, pas un conseil financier. Modèle v5.1 (adopté le 15/12/2026, rejoué depuis le 1er janvier 2025) = v5 + coupe de la vente après rebond (vendeur et hausse de plus de 6 % en 24 h : vente ramenée à 0 pendant 3 jours). v5 : momentum 10/30/90 j, multiplicateur de retournement, bonus Ichimoku 20 %/10 %, rentrée anticipée, nuage Ichimoku hebdo et traversée, entrée à moitié renforcée à la confirmation (+1 ATR et ADX en hausse), entrée pleine sur volume soutenu, frein de volatilité (BTC 30 j au-dessus de 75,8 % : positions × 0,5), levier ×2 (volatilité cible 40 %, tout en perpétuels, funding payé), tolérance 25 %, 100 000 USDT fictifs au départ ; comparé à la v5 (sans la coupe) et à la v3 (sans levier). Funding de décembre estimé.</p>
+
+  <div class="dt-kpis" id="indicateurs">
+    <div class="dt-card" id="k-capital" data-embeddable><div class="dt-kl">Capital</div><div class="dt-kv" data-draw="k-cap" data-source="stats" data-field="capital" data-where="version=Version v5.1">—</div><div class="dt-ks">Version v3 (précédente) : <span data-draw="k-cap2" data-source="stats" data-field="capital" data-where="version=Version v3 (précédente)">—</span></div></div>
+    <div class="dt-card" id="k-jour"><div class="dt-kl">Dernier jour</div><div class="dt-kv" data-draw="k-jour" data-source="stats" data-field="jour_pct" data-where="version=Version v5.1">—</div><div class="dt-ks">Variation du capital, en %</div></div>
+    <div class="dt-card" id="k-mois"><div class="dt-kl">Mois en cours</div><div class="dt-kv" data-draw="k-mois" data-source="stats" data-field="mois_pct" data-where="version=Version v5.1">—</div><div class="dt-ks">Depuis le 1er du mois, en %</div></div>
+    <div class="dt-card" id="k-total"><div class="dt-kl">Depuis le 1er janvier 2025</div><div class="dt-kv" data-draw="k-tot" data-source="stats" data-field="rendement_total_pct" data-where="version=Version v5.1">—</div><div class="dt-ks">Par an : <span data-draw="k-cagr" data-source="stats" data-field="cagr_pct" data-where="version=Version v5.1">—</span> %</div></div>
+    <div class="dt-card" id="k-perte"><div class="dt-kl">Sous le dernier sommet</div><div class="dt-kv" data-draw="k-dd" data-source="stats" data-field="perte_actuelle_pct" data-where="version=Version v5.1">—</div><div class="dt-ks">Pire recul : <span data-draw="k-ddmax" data-source="stats" data-field="perte_max_pct" data-where="version=Version v5.1">—</span> %</div></div>
+    <div class="dt-card" id="k-sharpe"><div class="dt-kl">Sharpe annualisé</div><div class="dt-kv" data-draw="k-sh" data-source="stats" data-field="sharpe" data-where="version=Version v5.1">—</div><div class="dt-ks">Rendement ÷ risque depuis le départ</div></div>
+  </div>
+
+  <div class="dt-tabs" role="tablist" id="onglets">
+    <button class="dt-tab" role="tab" id="tab-aujourdhui" data-sec="aujourdhui" aria-selected="true">Aujourd'hui</button>
+    <button class="dt-tab" role="tab" id="tab-performance" data-sec="performance" aria-selected="false">Performance</button>
+    <button class="dt-tab" role="tab" id="tab-signaux" data-sec="signaux" aria-selected="false">Signaux 4 h</button>
+    <button class="dt-tab" role="tab" id="tab-ordres" data-sec="ordres" aria-selected="false">Positions et ordres</button>
+    <button class="dt-tab" role="tab" id="tab-diagnostic" data-sec="diagnostic" aria-selected="false">Diagnostic</button>
+    <button class="dt-tab" role="tab" id="tab-architecture" data-sec="architecture" aria-selected="false">Architecture</button>
+  </div>
+
+  <section id="aujourdhui" class="dt-sec">
+    <div class="dt-row">
+      <div><h2 class="dt-h2">Décisions du jour</h2><p class="dt-sub">Prises à la clôture de 00:00 UTC, exécutées à l'ouverture suivante. Chaque carte détaille le raisonnement.</p></div>
+      <div class="dt-ctl" role="group" aria-label="Version">
+        <button class="dt-pill" data-ver="Version v5.1" aria-pressed="true">Version v5.1</button>
+        <button class="dt-pill" data-ver="Version v5" aria-pressed="false">Version v5</button>
+        <button class="dt-pill" data-ver="Version v3 (précédente)" aria-pressed="false">Version v3 (précédente)</button>
+      </div>
+    </div>
+    <div class="dt-assets" id="cartes-actifs" data-draw="cartes" data-source="decisions"></div>
+
+    <div class="dt-card dt-sec" id="graph-ichimoku" data-embeddable style="margin-top:var(--cds-gap-md)">
+      <div class="dt-row">
+        <div><h2 class="dt-h2">Prix et nuage Ichimoku, en journalier</h2><p class="dt-sub">Bougies des 8 derniers mois, nuage, Tenkan (9 j) et Kijun (26 j).</p></div>
+        <select class="dash-select dt-sel" id="ichi-actif" aria-label="Actif"><option>BTC</option><option>ETH</option><option>SOL</option></select>
+      </div>
+      <div class="dt-fig" data-draw="ichichart" data-source="ichimoku" style="min-height:340px"></div>
+    </div>
+  </section>
+
+  <section id="performance" class="dt-sec" hidden>
+    <div class="dt-card dt-sec" id="graph-capital" data-embeddable>
+      <div class="dt-row">
+        <div><h2 class="dt-h2">Capital depuis le 1er janvier 2025</h2><p class="dt-sub">100 000 USDT fictifs au départ ; BTC acheté et gardé pour comparaison.</p></div>
+        <div class="dt-ctl" role="group" aria-label="Période">
+          <button class="dt-pill" data-rg="90" aria-pressed="false">3 mois</button>
+          <button class="dt-pill" data-rg="182" aria-pressed="false">6 mois</button>
+          <button class="dt-pill" data-rg="365" aria-pressed="false">1 an</button>
+          <button class="dt-pill" data-rg="0" aria-pressed="true">Tout</button>
+          <button class="dt-pill" id="btn-btc" aria-pressed="true">BTC</button>
+        </div>
+      </div>
+      <div class="dt-fig" data-draw="equity" data-source="capital" style="min-height:320px"></div>
+      <h3 class="dt-h2" style="margin-top:16px;font-size:15px">Recul depuis le dernier sommet</h3>
+      <div class="dt-fig" data-draw="dd" data-source="capital" style="min-height:140px"></div>
+    </div>
+
+    <div class="dt-card dt-sec" id="graph-mc-crypto" data-embeddable>
+      <h2 class="dt-h2">Suivi réel face à ses habitudes (bandes Monte-Carlo)</h2>
+      <p class="dt-sub">Version v5.1 (exécutée). Bandes calculées sur la v5 rejouée (sans la coupe après rebond). Zones bleues : 90 % (clair) et 50 % (foncé) de 10 000 futurs simulés à partir des rendements rejoués 2023–2026, hors construction ; pointillé : futur médian ; trait plein : le suivi réel depuis le 14/12/2026 (base 100). Sous la zone claire : nettement moins bien que d'habitude, à creuser (marché changé, habitudes trop flatteuses ou malchance), pas un verdict. Aucune désactivation automatique.</p>
+      <div class="dt-fig" data-draw="mc-c" data-source="dg_mc_crypto" style="min-height:300px"></div>
+      <h3 class="dt-h2" style="margin-top:16px;font-size:15px">Recul depuis le sommet : réel contre 50 %, 5 % et 1 % des futurs simulés</h3>
+      <div class="dt-fig" data-draw="mc-c-dd" data-source="dg_mc_crypto" style="min-height:150px"></div>
+    </div>
+
+    <div class="dt-two dt-sec">
+      <div class="dt-card" id="carte-mensuel" data-embeddable>
+        <div class="dt-row">
+          <div><h2 class="dt-h2">Rendements mensuels</h2><p class="dt-sub">En %, depuis le 1er janvier 2025.</p></div>
+          <select class="dash-select dt-sel" id="mois-version" aria-label="Version"><option value="Version v5.1">Version v5.1</option><option value="Version v5">Version v5</option><option value="Version v3 (précédente)">Version v3 (précédente)</option></select>
+        </div>
+        <div data-draw="heat" data-source="mensuel"></div>
+      </div>
+      <div class="dt-card" id="carte-comparaison" data-embeddable>
+        <h2 class="dt-h2">Versions v5.1, v5 et v3 (précédente)</h2><p class="dt-sub">Les trois versions rejouées en parallèle depuis le 1er janvier 2025 ; la v5.1 (v5 + coupe de la vente après rebond) est suivie depuis le 15/12/2026, la v5 depuis le 14/12/2026. Attention : v5.1 et v5 ont un levier ×2, la v3 aucun ; leurs gains et leurs reculs ne sont pas à la même échelle, comparez plutôt le Sharpe. Les règles ont été choisies en voyant 2018–2026 (validées en CPCV sur 2018–2022) : le vrai juge est la suite.</p>
+        <div class="dt-scroll"><table class="dt-table" data-source="stats" data-row-key="version">
+          <thead><tr><th data-field="version">Version</th><th data-field="capital">Capital</th><th data-field="rendement_total_pct">Total %</th><th data-field="vol_pct">Vol. %</th><th data-field="sharpe">Sharpe</th><th data-field="perte_max_pct">Pire recul %</th><th data-field="frais_usdt">Frais</th></tr></thead>
+          <tbody data-draw="statstable"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="dt-card dt-sec" id="carte-historique" data-embeddable>
+      <h2 class="dt-h2">Historique du même modèle depuis 2018 (backtest)</h2>
+      <p class="dt-sub">Rendements mensuels en %, total de l'année à droite. Les années 2018–2022 ont servi à construire le modèle : elles sont plus flatteuses que la suite.</p>
+      <div data-draw="hist" data-source="historique"></div>
+    </div>
+  </section>
+
+  <section id="signaux" class="dt-sec" hidden>
+    <div class="dt-card dt-sec" id="graph-signaux" data-embeddable>
+      <div class="dt-row">
+        <div><h2 class="dt-h2">Le signal, bougie par bougie</h2><p class="dt-sub">120 derniers jours en 4 h. En haut le prix ; au milieu la force du signal (−2 vendeur, +2 acheteur) ; en bas la position visée en % du capital.</p></div>
+        <select class="dash-select dt-sel" id="sig-actif" aria-label="Actif"><option>BTC</option><option>ETH</option><option>SOL</option></select>
+      </div>
+      <div class="dt-fig" data-draw="sigchart" data-source="signaux_4h" style="min-height:500px"></div>
+    </div>
+    <div class="dt-card" id="table-signaux">
+      <h2 class="dt-h2">Dernières bougies 4 h</h2><p class="dt-sub">Momentum 10/30/90 j (−1 à +1), signal de tendance, probabilité de retournement et multiplicateur, Ichimoku et bonus, signal final, position visée.</p>
+      <div class="dt-scroll dt-tall"><table class="dt-table" data-source="signaux_4h" data-row-key="actif,t">
+        <thead><tr><th data-field="t">Bougie (UTC)</th><th data-field="prix">Prix</th><th data-field="m10">M10</th><th data-field="m30">M30</th><th data-field="m90">M90</th><th data-field="tendance">Tendance</th><th data-field="p">P. retourn.</th><th data-field="mult">Mult.</th><th data-field="nuage">Nuage</th><th data-field="crois">Crois.</th><th data-field="bonus">Bonus</th><th data-field="signal">Signal</th><th data-field="cible">Cible</th></tr></thead>
+        <tbody data-draw="sigtable"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section id="ordres" class="dt-sec" hidden>
+    <div class="dt-card dt-sec" id="graph-positions" data-embeddable>
+      <h2 class="dt-h2">Positions dans le temps</h2><p class="dt-sub">En % du capital : au-dessus de zéro acheteur (comptant), en dessous vendeur (perpétuel).</p>
+      <div class="dt-fig" data-draw="pos" data-source="positions" style="min-height:260px"></div>
+    </div>
+    <div class="dt-card" id="journal-ordres">
+      <h2 class="dt-h2">Journal des ordres</h2><p class="dt-sub">Les plus récents d'abord ; heure d'ouverture de la bougie où l'ordre est exécuté, frais de 20 points de base compris.</p>
+      <div class="dt-scroll dt-tall"><table class="dt-table" data-source="ordres" data-row-key="heure,actif">
+        <thead><tr><th data-field="heure">Exécution (UTC)</th><th data-field="actif">Actif</th><th data-field="sens">Sens</th><th data-field="montant_usdt">Montant USDT</th><th data-field="prix">Prix</th><th data-field="frais_usdt">Frais USDT</th></tr></thead>
+        <tbody data-draw="ordtable"></tbody>
+      </table></div>
+    </div>
+  </section>
+  <section id="diagnostic" class="dt-sec" hidden>
+    <div class="dt-row">
+      <div><h2 class="dt-h2">Diagnostic du modèle, 2018 à aujourd'hui</h2><p class="dt-sub">Calculé le 15/12/2026 sur la v5 (v4 + frein de volatilité + levier ×2, tout en contrats perpétuels), rejouée depuis 2018. « Construction » = 2018–2022, années qui ont servi à bâtir le modèle (flatteuses). « Hors construction » = 2023–2026, plus honnêtes.</p></div>
+      <select class="dash-select dt-sel" id="dg-periode" aria-label="Période des tableaux"><option>2023–2026 (hors construction)</option><option>2018–2022 (construction)</option><option>Toute la période</option></select>
+    </div>
+
+    <div class="dt-card dt-sec" id="dg-synthese">
+      <h2 class="dt-h2">En résumé</h2>
+      <div class="dt-two">
+        <div><p class="dt-kl">Forces</p><ul class="dt-list">
+          <li>Il protège dans les marchés baissiers : il passe vendeur et gagne quand BTC s'effondre, si bien qu'il ne suit BTC qu'en marché haussier.</li>
+          <li>Profil typique du suivi de tendance : environ trois campagnes sur quatre perdent un peu, et quelques grandes tendances font tout le résultat.</li>
+          <li>Les signaux acheteurs forts restent les plus fiables, y compris après 2022.</li>
+          <li>Ichimoku a ajouté du rendement dans tous les régimes de marché, surtout en marché haussier.</li>
+        </ul></div>
+        <div><p class="dt-kl">Faiblesses</p><ul class="dt-list">
+          <li>Depuis 2023, le lien entre la force du signal et le rendement qui suit s'est nettement affaibli ; le momentum 90 jours ne prédit plus rien.</li>
+          <li>Les positions vendeuses rapportent peu : l'essentiel du gain vient des achats.</li>
+          <li>Le levier ×2 en perpétuels coûte cher : 5 à 8 % de frais par an, plus le funding (environ 6 points par an en moyenne, jusqu'à 18 points en 2020).</li>
+          <li>Les reculs sont environ deux fois plus profonds qu'avec la v4 : −38,6 % en 2024, et trois reculs de plus de 30 % depuis 2024.</li>
+          <li>Le module de retournement ne prédit plus hors construction : ses risques annoncés ne correspondent pas aux retournements observés.</li>
+          <li>En marché haussier, il ne capte qu'une petite partie de la hausse de BTC.</li>
+        </ul></div>
+      </div>
+      <p class="dt-note">Constat descriptif : aucune piste n'est appliquée sans test propre, et seul le suivi en temps réel pourra trancher.</p>
+    </div>
+
+    <div class="dt-card dt-sec" id="dg-regimes" data-embeddable>
+      <h2 class="dt-h2">Où il gagne : selon la tendance de BTC</h2>
+      <p class="dt-sub">Capital (échelle log, 100 = janvier 2018) face à BTC. La bande colorée indique le régime de BTC : haussier (au-dessus de sa moyenne 200 j en hausse), baissier (en dessous, en baisse), sans tendance sinon.</p>
+      <div class="dt-fig" data-draw="dg-cap" data-source="dg_capital" style="min-height:330px"></div>
+      <div class="dt-two" style="margin-top:12px">
+        <div class="dt-scroll"><table class="dt-table" data-source="dg_regimes" data-row-key="periode,type,regime">
+          <thead><tr><th data-field="regime">Tendance de BTC</th><th data-field="part_temps_pct">Temps %</th><th data-field="bot_rend_an_pct">Bot %/an</th><th data-field="btc_rend_an_pct">BTC %/an</th><th data-field="bot_sharpe">Sharpe</th></tr></thead>
+          <tbody data-draw="dg-reg-t"></tbody></table></div>
+        <div class="dt-scroll"><table class="dt-table" data-source="dg_regimes" data-row-key="periode,type,regime">
+          <thead><tr><th data-field="regime">Volatilité de BTC</th><th data-field="part_temps_pct">Temps %</th><th data-field="bot_rend_an_pct">Bot %/an</th><th data-field="btc_rend_an_pct">BTC %/an</th><th data-field="bot_sharpe">Sharpe</th></tr></thead>
+          <tbody data-draw="dg-reg-v"></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="dt-card dt-sec" id="dg-signal" data-embeddable>
+      <div class="dt-row">
+        <div><h2 class="dt-h2">Le signal prédit-il le mouvement suivant ?</h2><p class="dt-sub">Rendement moyen de l'actif après chaque décision quotidienne, selon la force du signal. Un bon signal donne des barres négatives à gauche et positives à droite.</p></div>
+        <div class="dt-ctl" role="group" aria-label="Horizon"><button class="dt-pill" data-hz="7" aria-pressed="false">7 jours</button><button class="dt-pill" data-hz="30" aria-pressed="true">30 jours</button></div>
+      </div>
+      <div class="dt-fig" data-draw="dg-tranches" data-source="dg_tranches" style="min-height:280px"></div>
+      <h3 class="dt-h2" style="font-size:15px;margin-top:14px">Quel momentum porte l'information ?</h3>
+      <p class="dt-sub">Corrélation de rang entre chaque composante et le rendement qui suit (0 = aucun lien, 0,1 est déjà utile en marché).</p>
+      <div class="dt-fig" data-draw="dg-ic" data-source="dg_ic" style="min-height:220px"></div>
+    </div>
+
+    <div class="dt-card dt-sec" id="dg-achatvente" data-embeddable>
+      <h2 class="dt-h2">D'où vient l'argent : achats, ventes à découvert, frais</h2>
+      <p class="dt-sub">Contribution au capital par année, en points de %, toutes cryptos confondues.</p>
+      <div class="dt-fig" data-draw="dg-av" data-source="dg_achatvente" style="min-height:280px"></div>
+      <div class="dt-scroll" style="margin-top:10px"><table class="dt-table">
+        <thead><tr><th>Actif (période choisie)</th><th>Achats, pts</th><th>Ventes, pts</th><th>Temps acheteur %</th><th>Temps vendeur %</th></tr></thead>
+        <tbody data-draw="dg-av-t" data-source="dg_achatvente"></tbody></table></div>
+    </div>
+
+    <div class="dt-two dt-sec">
+      <div class="dt-card" id="dg-campagnes" data-embeddable>
+        <h2 class="dt-h2">Les campagnes : beaucoup de petites pertes, quelques gros gains</h2>
+        <p class="dt-sub">Chaque point est une période où le bot garde le même sens sur un actif : durée (échelle log) et résultat en % du capital.</p>
+        <div class="dt-fig" data-draw="dg-camp" data-source="dg_campagnes" style="min-height:300px"></div>
+      </div>
+      <div class="dt-card" id="dg-campagnes-resume">
+        <h2 class="dt-h2">Profil des campagnes</h2><p class="dt-sub">Période choisie en haut de l'onglet.</p>
+        <div class="dt-scroll"><table class="dt-table"><tbody data-draw="dg-campres" data-source="dg_campres"></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="dt-two dt-sec">
+      <div class="dt-card" id="dg-retournement" data-embeddable>
+        <h2 class="dt-h2">Prédit-il les retournements ?</h2>
+        <p class="dt-sub">Risque annoncé par le modèle (figé sur 2018–2022) contre la part de retournements réellement observés, par cinquième des épisodes. Sur la diagonale = bien calibré.</p>
+        <div class="dt-fig" data-draw="dg-cal" data-source="dg_retcal" style="min-height:300px"></div>
+      </div>
+      <div class="dt-card" id="dg-retournement-stats">
+        <h2 class="dt-h2">Qualité des prévisions</h2>
+        <p class="dt-sub">AUC : 0,5 = hasard, plus haut = mieux. Gain de Brier : amélioration par rapport au taux moyen (positif = utile).</p>
+        <div class="dt-scroll"><table class="dt-table" data-source="dg_retstats" data-row-key="periode">
+          <thead><tr><th data-field="periode">Période</th><th data-field="episodes">Épisodes</th><th data-field="taux_reel_pct">Réel %</th><th data-field="auc">AUC</th><th data-field="gain_brier_pct">Brier %</th></tr></thead>
+          <tbody data-draw="dg-retstats"></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="dt-card dt-sec" id="dg-apports" data-embeddable>
+      <h2 class="dt-h2">Ce qu'apportent Ichimoku et le multiplicateur</h2>
+      <p class="dt-sub">Écart cumulé de rendement mensuel avec la version qui en est privée, en points de %. Une courbe qui monte = le module a aidé.</p>
+      <div class="dt-fig" data-draw="dg-app" data-source="dg_apports" style="min-height:260px"></div>
+    </div>
+
+    <div class="dt-two dt-sec">
+      <div class="dt-card" id="dg-frais" data-embeddable>
+        <h2 class="dt-h2">Frais par année</h2>
+        <p class="dt-sub">Frais en % du capital ; la rotation (combien de fois le capital est échangé dans l'année) est notée au-dessus.</p>
+        <div class="dt-fig" data-draw="dg-frais" data-source="dg_frais" style="min-height:240px"></div>
+      </div>
+      <div class="dt-card" id="dg-stops">
+        <h2 class="dt-h2">Les stops ont-ils servi ?</h2>
+        <p class="dt-sub">Ce qu'aurait donné la position gardée 10 jours de plus : négatif = le stop a évité une perte.</p>
+        <div class="dt-scroll dt-tall"><table class="dt-table" data-source="dg_stops" data-row-key="date,actif">
+          <thead><tr><th data-field="date">Date</th><th data-field="actif">Actif</th><th data-field="position">Position</th><th data-field="si_garde_10j_pct">Si gardée %</th><th data-field="verdict">Verdict</th></tr></thead>
+          <tbody data-draw="dg-stops"></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="dt-card dt-sec" id="dg-reculs">
+      <h2 class="dt-h2">Les cinq pires reculs depuis 2018</h2>
+      <div class="dt-scroll"><table class="dt-table" data-source="dg_reculs" data-row-key="sommet">
+        <thead><tr><th data-field="sommet">Sommet</th><th data-field="creux">Creux</th><th data-field="retour">Retour au sommet</th><th data-field="profondeur_pct">Recul %</th><th data-field="duree_jours">Durée (j)</th><th data-field="btc_pendant_pct">BTC pendant %</th><th data-field="regime">Marché</th></tr></thead>
+        <tbody data-draw="dg-reculs"></tbody></table></div>
+    </div>
+
+    <div class="dt-two dt-sec">
+      <div class="dt-card" id="dg-btc" data-embeddable>
+        <h2 class="dt-h2">Suit-il BTC ? Seulement quand BTC monte</h2>
+        <p class="dt-sub">Corrélation quotidienne avec BTC selon le régime : positive en hausse, négative en baisse.</p>
+        <div class="dt-fig" data-draw="dg-corr" data-source="dg_corr" style="min-height:230px"></div>
+      </div>
+      <div class="dt-card" id="dg-btc-table">
+        <h2 class="dt-h2">Lien avec BTC</h2><p class="dt-sub">Période choisie en haut de l'onglet.</p>
+        <div class="dt-scroll"><table class="dt-table"><tbody data-draw="dg-lien" data-source="dg_lien"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+  <section id="architecture" class="dt-sec" hidden>
+    <div class="dt-card dt-sec" id="arch-crypto-schema">
+      <h2 class="dt-h2">Comment le modèle crypto décide</h2>
+      <p class="dt-sub">De la bougie à l'ordre : chaque étape transforme le signal, puis le portefeuille est dimensionné et exécuté.</p>
+      <div class="dt-flow">
+        <div class="dt-step"><b>1. Données</b><span>Bougies 4 h de BTC, ETH, SOL ; décision chaque jour à 00:00 UTC.</span></div>
+        <div class="dt-step"><b>2. Tendance</b><span>Momentum 10, 30 et 90 jours, mis à l'échelle et plafonné à ±2. Positif = acheter, négatif = vendre à découvert.</span></div>
+        <div class="dt-step"><b>3. Retournement</b><span>Une régression logistique estime le risque de retournement ; le signal est multiplié par (1 − 2p)/(1 − 2b), entre 0 et 2.</span></div>
+        <div class="dt-step"><b>4. Ichimoku</b><span>Bonus de confiance : +20 % si le prix est du bon côté du nuage, +10 % si Tenkan/Kijun va dans le même sens.</span></div>
+        <div class="dt-step"><b>4b. Rentrée anticipée (v2)</b><span>Si la tendance 90 j est encore contraire mais que la tendance 30 j s'est nettement retournée, position partielle sans attendre.</span></div>
+        <div class="dt-step"><b>4c. Zones sans tendance (v3)</b><span>Dans le nuage Ichimoku hebdo : tendance coupée. Sortie du nuage par l'autre côté : position ouverte ou renforcée 3 semaines. (La règle range ADX de la v3 est retirée en v4.)</span></div>
+        <div class="dt-step"><b>4d. Entrer à moitié, renforcer (v4)</b><span>Chaque nouvelle position démarre à 50 % ; elle passe à 100 % quand le prix a avancé de 1 ATR et que l'ADX monte. Entrée directement à 100 % si le volume du jour est au moins 1,5 fois sa moyenne 30 j.</span></div>
+        <div class="dt-step"><b>4e. Frein de volatilité (v5)</b><span>Si la volatilité du BTC sur 30 jours dépasse 75,8 % (le tiers le plus agité de 2018–2022, seuil figé), toutes les positions passent à moitié taille, y compris celles en cours ; retour à la normale dès qu'elle repasse dessous.</span></div>
+        <div class="dt-step"><b>5. Dimensionnement</b><span>Depuis la v5 : levier ×2, volatilité cible 40 %, plafond 2× le capital par actif et au total ; part égale du risque par actif, bonus de diversification. Achats et ventes en perpétuels (funding payé ou reçu).</span></div>
+        <div class="dt-step"><b>6. Exécution</b><span>Zone de tolérance de 25 % (v2, était 10 %), stop catastrophe à 4 ATR, frais 20 pb, ordre à l'ouverture suivante.</span></div>
+      </div>
+    </div>
+    <div class="dt-card" id="arch-crypto-params">
+      <h2 class="dt-h2">Tous les paramètres</h2>
+      <p class="dt-sub">Valeurs lues dans la configuration du modèle ; rien n'est réestimé en cours de route.</p>
+      <div class="dt-scroll"><table class="dt-table dt-ptab" data-source="parametres" data-row-key="marche,ordre">
+        <thead><tr><th data-field="module">Étape</th><th data-field="parametre">Paramètre</th><th data-field="valeur">Valeur</th><th data-field="explication">À quoi il sert</th></tr></thead>
+        <tbody data-draw="arch-crypto"></tbody>
+      </table></div>
+    </div>
+  </section>
+  </div>
+
+  <div id="m-etf" class="dt-market" hidden>
+    <p class="dt-lead" id="etf-resume">Au <b data-draw="e-date" data-source="etf_meta" data-field="derniere_seance" data-row="0">—</b>, la version A vaut <b data-draw="e-capA" data-source="etf_stats" data-field="capital" data-where="code=A">—</b> USD (<b data-draw="e-totA" data-source="etf_stats" data-field="rendement_total_pct" data-where="code=A">—</b> % depuis le 1er janvier 2017) et la version A sans levier <b data-draw="e-capC" data-source="etf_stats" data-field="capital" data-where="code=A1">—</b> USD (<b data-draw="e-totC" data-source="etf_stats" data-field="rendement_total_pct" data-where="code=A1">—</b> %). SPY acheté et gardé fait <b data-draw="e-spy" data-source="etf_spy_total">—</b> % sur la même période.</p>
+    <p class="dt-meta">Paper trading : aucun ordre réel, pas un conseil financier. 10 ETF ; trois moteurs : tendance H3 (avec les règles v3 des zones sans tendance : nuage Ichimoku hebdo, traversée, range ADX), « achat après panique » et Double 7 protégé (version v3, adoptée le 13/12/2026 au soir et rejouée depuis 2017 ; comparée à la v2) ; A = levier 2×, cible 25 % ; C = levier 3×, cible 35 % ; frais 5 pb, marge 2 %/an ; 100 000 USD fictifs au 1er janvier 2017. Les années 2017–2020 ont servi à construire le modèle.</p>
+
+    <div class="dt-kpis" id="etf-indicateurs">
+      <div class="dt-card" id="ek-capital" data-embeddable><div class="dt-kl">Capital, version A</div><div class="dt-kv" data-draw="ek-cap" data-source="etf_stats" data-field="capital" data-where="code=A">—</div><div class="dt-ks">A sans levier : <span data-draw="ek-cap2" data-source="etf_stats" data-field="capital" data-where="code=A1">—</span></div></div>
+      <div class="dt-card" id="ek-jour"><div class="dt-kl">Dernière séance</div><div class="dt-kv" data-draw="ek-jour" data-source="etf_stats" data-field="jour_pct" data-where="code=A">—</div><div class="dt-ks">Sans levier : <span data-draw="ek-jour2" data-source="etf_stats" data-field="jour_pct" data-where="code=A1">—</span> %</div></div>
+      <div class="dt-card" id="ek-mois"><div class="dt-kl">Mois en cours</div><div class="dt-kv" data-draw="ek-mois" data-source="etf_stats" data-field="mois_pct" data-where="code=A">—</div><div class="dt-ks">Sans levier : <span data-draw="ek-mois2" data-source="etf_stats" data-field="mois_pct" data-where="code=A1">—</span> %</div></div>
+      <div class="dt-card" id="ek-an"><div class="dt-kl">Par an depuis 2017</div><div class="dt-kv" data-draw="ek-cagr" data-source="etf_stats" data-field="cagr_pct" data-where="code=A">—</div><div class="dt-ks">Sans levier : <span data-draw="ek-cagr2" data-source="etf_stats" data-field="cagr_pct" data-where="code=A1">—</span> %</div></div>
+      <div class="dt-card" id="ek-perte"><div class="dt-kl">Sous le dernier sommet</div><div class="dt-kv" data-draw="ek-dd" data-source="etf_stats" data-field="perte_actuelle_pct" data-where="code=A">—</div><div class="dt-ks">Pire recul : <span data-draw="ek-ddmax" data-source="etf_stats" data-field="perte_max_pct" data-where="code=A">—</span> %</div></div>
+      <div class="dt-card" id="ek-sharpe"><div class="dt-kl">Sharpe annualisé</div><div class="dt-kv" data-draw="ek-sh" data-source="etf_stats" data-field="sharpe" data-where="code=A">—</div><div class="dt-ks">Sans levier : <span data-draw="ek-sh2" data-source="etf_stats" data-field="sharpe" data-where="code=A1">—</span></div></div>
+    </div>
+
+    <div class="dt-tabs" role="tablist" id="onglets-etf">
+      <button class="dt-tab" role="tab" id="tab-etf-aujourdhui" data-esec="etf-aujourdhui" aria-selected="true">Aujourd'hui</button>
+      <button class="dt-tab" role="tab" id="tab-etf-performance" data-esec="etf-performance" aria-selected="false">Performance</button>
+      <button class="dt-tab" role="tab" id="tab-etf-ordres" data-esec="etf-ordres" aria-selected="false">Positions et ordres</button>
+      <button class="dt-tab" role="tab" id="tab-etf-diagnostic" data-esec="etf-diagnostic" aria-selected="false">Diagnostic</button>
+      <button class="dt-tab" role="tab" id="tab-etf-architecture" data-esec="etf-architecture" aria-selected="false">Architecture</button>
+    </div>
+
+    <section id="etf-aujourdhui" class="dt-sec">
+      <div class="dt-row">
+        <div><h2 class="dt-h2">Décisions du jour</h2><p class="dt-sub">Prises après la clôture américaine, exécutées à l'ouverture de la séance suivante. Chaque carte détaille les trois moteurs.</p></div>
+        <div class="dt-ctl" role="group" aria-label="Version ETF">
+          <button class="dt-pill" data-ever="A" aria-pressed="true">Version A</button>
+          <button class="dt-pill" data-ever="A1" aria-pressed="false">A sans levier</button>
+        </div>
+      </div>
+      <div class="dt-assets" id="cartes-etf" data-draw="e-cartes" data-source="etf_decisions"></div>
+      <div class="dt-card dt-sec" id="graph-etf-signaux" data-embeddable style="margin-top:var(--cds-gap-md)">
+        <div class="dt-row">
+          <div><h2 class="dt-h2">Prix et signaux des trois moteurs</h2><p class="dt-sub">200 derniers jours. En haut le prix, avec les jours où le moteur panique achète (rouge) et ceux où le Double 7 est en position (vert) ; au milieu le signal de tendance (0 à 2) ; en bas la panique (z, en écarts-types) : sous −1, le moteur panique achète.</p></div>
+          <select class="dash-select dt-sel" id="e-sig-actif" aria-label="ETF"><option>SPY</option><option>XLK</option><option>XLE</option><option>XLV</option><option>XLF</option><option>EFA</option><option>EEM</option><option>TLT</option><option>GLD</option><option>SLV</option></select>
+        </div>
+        <div class="dt-fig" data-draw="e-sigchart" data-source="etf_signaux" style="min-height:420px"></div>
+      </div>
+    </section>
+
+    <section id="etf-performance" class="dt-sec" hidden>
+      <div class="dt-card dt-sec" id="graph-etf-capital" data-embeddable>
+        <div class="dt-row">
+          <div><h2 class="dt-h2">Capital depuis le 1er janvier 2017</h2><p class="dt-sub">100 000 USD fictifs au départ (échelle logarithmique sur 3 ans et en tout ; sur 1 mois à 1 an, chaque courbe repart de 100 000 au début de la période) ; en clair, les mêmes versions en v2 (sans les règles des zones sans tendance) ; SPY acheté et gardé pour comparaison. Avant 2021 : période de construction.</p></div>
+          <div class="dt-ctl" role="group" aria-label="Période">
+            <button class="dt-pill" data-erg="30" aria-pressed="false">1 mois</button>
+            <button class="dt-pill" data-erg="91" aria-pressed="false">3 mois</button>
+            <button class="dt-pill" data-erg="182" aria-pressed="false">6 mois</button>
+            <button class="dt-pill" data-erg="365" aria-pressed="false">1 an</button>
+            <button class="dt-pill" data-erg="1095" aria-pressed="false">3 ans</button>
+            <button class="dt-pill" data-erg="0" aria-pressed="true">Tout</button>
+            <button class="dt-pill" id="btn-ev2" aria-pressed="true">v2</button>
+          </div>
+        </div>
+        <div class="dt-fig" data-draw="e-equity" data-source="etf_capital" style="min-height:320px"></div>
+        <h3 class="dt-h2" style="margin-top:16px;font-size:15px">Recul depuis le dernier sommet</h3>
+        <div class="dt-fig" data-draw="e-dd" data-source="etf_capital" style="min-height:140px"></div>
+      </div>
+
+      <div class="dt-card dt-sec" id="graph-mc-etf" data-embeddable>
+        <h2 class="dt-h2">Suivi réel face à ses habitudes (bandes Monte-Carlo)</h2>
+        <p class="dt-sub">Version A (exécutée chez Alpaca). Zones bleues : 90 % (clair) et 50 % (foncé) de 10 000 futurs simulés à partir des rendements rejoués 2023–2026, hors construction ; pointillé : futur médian ; trait plein : le suivi réel depuis le 14/12/2026 (base 100). Sous la zone claire : nettement moins bien que d'habitude, à creuser (marché changé, habitudes trop flatteuses ou malchance), pas un verdict. Aucune désactivation automatique.</p>
+        <div class="dt-fig" data-draw="mc-e" data-source="dg_mc_etf" style="min-height:300px"></div>
+        <h3 class="dt-h2" style="margin-top:16px;font-size:15px">Recul depuis le sommet : réel contre 50 %, 5 % et 1 % des futurs simulés</h3>
+        <div class="dt-fig" data-draw="mc-e-dd" data-source="dg_mc_etf" style="min-height:150px"></div>
+      </div>
+      <div class="dt-two dt-sec">
+        <div class="dt-card" id="carte-etf-mensuel" data-embeddable>
+          <div class="dt-row">
+            <div><h2 class="dt-h2">Rendements mensuels</h2><p class="dt-sub">En %, total de l'année à droite.</p></div>
+            <select class="dash-select dt-sel" id="e-mois-version" aria-label="Version"><option value="A">Version A (v3)</option><option value="A1">A sans levier (v3)</option><option value="A_v2">Version A v2</option><option value="spy">SPY</option></select>
+          </div>
+          <div data-draw="e-heat" data-source="etf_mensuel"></div>
+        </div>
+        <div class="dt-card" id="carte-etf-comparaison" data-embeddable>
+          <h2 class="dt-h2">A avec ou sans levier</h2><p class="dt-sub">La version A exécutée (levier jusqu'à 2×) et la même sans levier (comparaison, jamais exécutée), suivies depuis le 1er janvier 2017.</p>
+          <div class="dt-scroll"><table class="dt-table" data-source="etf_stats" data-row-key="code">
+            <thead><tr><th data-field="code">Version</th><th data-field="capital">Capital</th><th data-field="cagr_pct">Par an %</th><th data-field="vol_pct">Vol. %</th><th data-field="sharpe">Sharpe</th><th data-field="perte_max_pct">Pire recul %</th><th data-field="frais_usd">Frais</th><th data-field="marge_usd">Marge</th></tr></thead>
+            <tbody data-draw="e-stats"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="etf-ordres" class="dt-sec" hidden>
+      <div class="dt-card dt-sec" id="graph-etf-expo" data-embeddable>
+        <h2 class="dt-h2">Exposition totale dans le temps</h2><p class="dt-sub">Somme des positions en % du capital. Au-delà de 100 %, la partie empruntée coûte 2 %/an ; plafonds 200 % (A) et 100 % (A sans levier).</p>
+        <div class="dt-fig" data-draw="e-expo" data-source="etf_exposition" style="min-height:260px"></div>
+      </div>
+      <div class="dt-two dt-sec">
+        <div class="dt-card" id="etf-positions">
+          <div class="dt-row"><div><h2 class="dt-h2">Positions actuelles</h2><p class="dt-sub">En % du capital et en USD, avant les ordres du jour.</p></div>
+            <select class="dash-select dt-sel" id="e-pos-version" aria-label="Version"><option value="A">Version A</option><option value="A1">A sans levier</option></select></div>
+          <div class="dt-scroll"><table class="dt-table" data-source="etf_decisions" data-row-key="code,actif">
+            <thead><tr><th data-field="actif">ETF</th><th data-field="poids_actuel">Position %</th><th data-field="position_usd">USD</th><th data-field="poids_tendance">Cible tendance %</th><th data-field="poids_panique">Cible panique %</th><th data-field="poids_double7">Cible Double 7 %</th><th data-field="poids_cible">Cible totale %</th></tr></thead>
+            <tbody data-draw="e-postab"></tbody>
+          </table></div>
+        </div>
+        <div class="dt-card" id="etf-journal">
+          <h2 class="dt-h2">Journal des ordres</h2><p class="dt-sub">Les plus récents d'abord, version choisie à gauche ; frais de 5 points de base compris.</p>
+          <div class="dt-scroll dt-tall"><table class="dt-table" data-source="etf_ordres" data-row-key="version,date,actif">
+            <thead><tr><th data-field="date">Séance</th><th data-field="actif">ETF</th><th data-field="sens">Sens</th><th data-field="montant_usd">Montant USD</th><th data-field="prix">Prix</th><th data-field="frais_usd">Frais</th></tr></thead>
+            <tbody data-draw="e-ordtab"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="etf-diagnostic" class="dt-sec" hidden>
+      <div class="dt-row">
+        <div><h2 class="dt-h2">Diagnostic des versions A et C (v3), 2002 à aujourd'hui</h2><p class="dt-sub">Calculé une fois sur le modèle figé. « Construction » = 2002–2020, années qui ont servi à bâtir le modèle. « Hors construction » = 2021–2026 : lue une seule fois le 13/12/2026 pour les moteurs de tendance et panique. Le Double 7 (v2) et les règles des zones sans tendance (v3) ont été choisis en regardant aussi 2021–2026 : pour eux, ces années ne sont pas hors échantillon ; le vrai test est le paper trading à partir du 14/12/2026.</p></div>
+        <select class="dash-select dt-sel" id="eg-periode" aria-label="Période des tableaux"><option>2021–2026 (hors construction)</option><option>2002–2020 (construction)</option></select>
+      </div>
+      <div class="dt-card dt-sec" id="eg-synthese">
+        <h2 class="dt-h2">En résumé</h2>
+        <div class="dt-two">
+          <div><p class="dt-kl">Forces</p><ul class="dt-list">
+            <li>Stable hors construction : Sharpe de A <b data-draw="eg-sA1" data-source="dge_chiffres" data-field="sharpe" data-where="version=A&amp;periode=2002–2020 (construction)">—</b> puis <b data-draw="eg-sA2" data-source="dge_chiffres" data-field="sharpe" data-where="version=A&amp;periode=2021–2026 (hors construction)">—</b> ; de C <b data-draw="eg-sC1" data-source="dge_chiffres" data-field="sharpe" data-where="version=C&amp;periode=2002–2020 (construction)">—</b> puis <b data-draw="eg-sC2" data-source="dge_chiffres" data-field="sharpe" data-where="version=C&amp;periode=2021–2026 (hors construction)">—</b>.</li>
+            <li>Le Double 7 ajoute du rendement sans creuser les pires reculs : sur 2021–2026, A passe de <b data-draw="eg-d7a1" data-source="dge_d7_comparaison" data-field="v1_rend_an_pct" data-where="version=A&amp;periode=2021–2026 (hors construction)">—</b> à <b data-draw="eg-d7a2" data-source="dge_d7_comparaison" data-field="v2_rend_an_pct" data-where="version=A&amp;periode=2021–2026 (hors construction)">—</b> % par an, C de <b data-draw="eg-d7c1" data-source="dge_d7_comparaison" data-field="v1_rend_an_pct" data-where="version=C&amp;periode=2021–2026 (hors construction)">—</b> à <b data-draw="eg-d7c2" data-source="dge_d7_comparaison" data-field="v2_rend_an_pct" data-where="version=C&amp;periode=2021–2026 (hors construction)">—</b> %.</li>
+            <li>Il évite les grandes baisses : de janvier à octobre 2022, A perd <b data-draw="eg-22" data-source="dge_crises" data-field="A_pct" data-where="crise=Hausse des taux (2022)">—</b> % quand SPY perd <b data-draw="eg-22s" data-source="dge_crises" data-field="spy_pct" data-where="crise=Hausse des taux (2022)">—</b> %.</li>
+            <li>Le moteur panique rapporte <b data-draw="eg-pan" data-source="dge_moteurs" data-field="panique_pct_an" data-where="version=A&amp;periode=2021–2026 (hors construction)">—</b> points par an hors construction, plus qu'en construction.</li>
+            <li>Les longues tendances (plus de 160 jours) font l'essentiel du résultat.</li>
+          </ul></div>
+          <div><p class="dt-kl">Faiblesses</p><ul class="dt-list">
+            <li>Les marchés sans tendance nette : mieux, pas réglé. Hors construction, A y gagne <b data-draw="eg-st" data-source="dge_regimes" data-field="rend_an_pct" data-where="version=A&amp;periode=2021–2026 (hors construction)&amp;regime=Sans tendance">—</b> % par an avec le Double 7, contre <b data-draw="eg-stv1" data-source="dge_d7_regimes" data-field="v1_rend_an_pct" data-where="version=A&amp;periode=2021–2026 (hors construction)&amp;regime=Sans tendance">—</b> % sans lui. Mais les longues périodes en dents de scie (2011, 2015‑16, 2018) restent perdantes : elles viennent du moteur de tendance.</li>
+            <li>Les baisses lentes sans pic de volatilité : en 2022, le Double 7 coûte ; A perd <b data-draw="eg-d722" data-source="dge_d7_episodes" data-field="A_v2_pct" data-where="episode=Baisse lente 2022">—</b> % sur l'année, contre <b data-draw="eg-d722v1" data-source="dge_d7_episodes" data-field="A_v1_pct" data-where="episode=Baisse lente 2022">—</b> % sans lui.</li>
+            <li>Les reprises hésitantes : d'août à octobre 2023, A perd <b data-draw="eg-23" data-source="dge_crises" data-field="A_pct" data-where="crise=Reprise hésitante (août–oct. 2023)">—</b> % contre <b data-draw="eg-23s" data-source="dge_crises" data-field="spy_pct" data-where="crise=Reprise hésitante (août–oct. 2023)">—</b> % pour SPY.</li>
+            <li>Les krachs rapides : le moteur panique achète pendant la chute (Covid, avril 2025). Le Double 7, lui, est coupé.</li>
+            <li>Trop exposé quand le marché est calme : Sharpe de A en marché calme <b data-draw="eg-calme" data-source="dge_regimes" data-field="sharpe" data-where="version=A&amp;periode=2021–2026 (hors construction)&amp;regime=Calme">—</b>.</li>
+          </ul></div>
+        </div>
+      </div>
+      <div class="dt-card dt-sec" id="eg-chiffres-carte">
+        <h2 class="dt-h2">Chiffres clés par période</h2><p class="dt-sub">Rendement annuel, volatilité, Sharpe, pire recul et exposition moyenne ; SPY et le panier égal des 10 ETF en repères.</p>
+        <div class="dt-scroll"><table class="dt-table" data-source="dge_chiffres" data-row-key="version,periode">
+          <thead><tr><th data-field="version">Version</th><th data-field="periode">Période</th><th data-field="rend_an_pct">Par an %</th><th data-field="vol_pct">Vol. %</th><th data-field="sharpe">Sharpe</th><th data-field="perte_max_pct">Pire recul %</th><th data-field="expo_moy_pct">Expo. moy. %</th></tr></thead>
+          <tbody data-draw="eg-chiffres"></tbody>
+        </table></div>
+      </div>
+      <div class="dt-card dt-sec" id="eg-capital-carte" data-embeddable>
+        <h2 class="dt-h2">Capital depuis 2002</h2><p class="dt-sub">Base 100, échelle logarithmique. La ligne verticale marque le début de la période hors construction (2021).</p>
+        <div class="dt-fig" data-draw="eg-cap" data-source="dge_capital" style="min-height:320px"></div>
+      </div>
+      <div class="dt-card dt-sec" id="eg-d7-intro">
+        <h2 class="dt-h2">Le Double 7 protégé : ce qu'il apporte</h2>
+        <p class="dt-sub">Achète un ETF quand sa clôture est la plus basse des 7 dernières, si l'ETF et SPY sont au-dessus de leur moyenne 200 jours ; revend à la clôture la plus haute des 7 dernières. Coupé (ni entrée, ni maintien) tant que la volatilité de SPY sur 10 jours dépasse le double de sa moyenne sur un an. Les tableaux comparent A et C avec lui et sans lui (colonnes « v2 » = avec, « v1 » = sans), règles v3 comprises dans les deux cas.</p>
+        <div class="dt-scroll"><table class="dt-table" data-source="dge_d7_comparaison" data-row-key="version,periode">
+          <thead><tr><th data-field="version">Version</th><th data-field="periode">Période</th><th data-field="v1_rend_an_pct">Par an sans %</th><th data-field="v2_rend_an_pct">Par an avec %</th><th data-field="v1_sharpe">Sharpe sans</th><th data-field="v2_sharpe">Sharpe avec</th><th data-field="v1_perte_max_pct">Pire recul sans %</th><th data-field="v2_perte_max_pct">Pire recul avec %</th></tr></thead>
+          <tbody data-draw="eg-d7comp"></tbody>
+        </table></div>
+      </div>
+      <div class="dt-two dt-sec">
+        <div class="dt-card" id="eg-d7-regimes-carte">
+          <h2 class="dt-h2">Double 7 : apport selon la tendance de SPY</h2><p class="dt-sub">Rendement annualisé sur les jours de chaque état, période choisie en haut. C'est dans les phases « sans tendance » qu'il aide le plus.</p>
+          <div class="dt-scroll"><table class="dt-table" data-source="dge_d7_regimes" data-row-key="version,periode,regime">
+            <thead><tr><th data-field="version">Version</th><th data-field="regime">État</th><th data-field="part_temps_pct">Temps %</th><th data-field="v1_rend_an_pct">Sans %/an</th><th data-field="v2_rend_an_pct">Avec %/an</th><th data-field="apport_pts">Apport (pts)</th></tr></thead>
+            <tbody data-draw="eg-d7reg"></tbody>
+          </table></div>
+        </div>
+        <div class="dt-card" id="eg-d7-episodes-carte">
+          <h2 class="dt-h2">Double 7 : marchés sans tendance et crises</h2><p class="dt-sub">Rendement sur la durée de chaque épisode, en %, sans et avec le Double 7.</p>
+          <div class="dt-scroll"><table class="dt-table" data-source="dge_d7_episodes" data-row-key="episode">
+            <thead><tr><th data-field="episode">Épisode</th><th data-field="A_v1_pct">A sans</th><th data-field="A_v2_pct">A avec</th><th data-field="C_v1_pct">C sans</th><th data-field="C_v2_pct">C avec</th><th data-field="spy_pct">SPY</th></tr></thead>
+            <tbody data-draw="eg-d7epi"></tbody>
+          </table></div>
+        </div>
+      </div>
+      <div class="dt-two dt-sec">
+        <div class="dt-card" id="eg-d7-predictif-carte">
+          <h2 class="dt-h2">Double 7 : le signal annonce-t-il une hausse ?</h2><p class="dt-sub">Achat à l'ouverture suivant le signal, comparé à n'importe quel jour du même contexte (ETF et SPY au-dessus de leur moyenne 200 jours, pas de krach). Période choisie en haut. L'avance est faible : le gain vient surtout de la sortie rapide.</p>
+          <div class="dt-scroll"><table class="dt-table" data-source="dge_d7_predictif" data-row-key="periode,horizon_j">
+            <thead><tr><th data-field="horizon_j">Horizon (j)</th><th data-field="n_signaux">Signaux</th><th data-field="hausse_signal_pct">En hausse %</th><th data-field="rend_signal_pct">Moyenne %</th><th data-field="rend_contexte_pct">Contexte %</th><th data-field="avance_pts">Avance (pts)</th></tr></thead>
+            <tbody data-draw="eg-d7pred"></tbody>
+          </table></div>
+        </div>
+        <div class="dt-card" id="eg-d7-trades-carte">
+          <h2 class="dt-h2">Double 7 : les trades</h2><p class="dt-sub">Entrée et sortie à l'ouverture, avant frais ; un trade interrompu par la coupure krach compte comme fini.</p>
+          <div class="dt-scroll"><table class="dt-table" data-source="dge_d7_trades" data-row-key="periode">
+            <thead><tr><th data-field="periode">Période</th><th data-field="trades">Trades</th><th data-field="gagnants_pct">Gagnants %</th><th data-field="gain_moyen_pct">Moyenne %</th><th data-field="duree_moy_jours">Durée (j)</th><th data-field="pire_pct">Pire %</th><th data-field="meilleur_pct">Meilleur %</th><th data-field="coupes_krach">Coupés krach</th></tr></thead>
+            <tbody data-draw="eg-d7tr"></tbody>
+          </table></div>
+          <h3 class="dt-h2" style="margin-top:14px;font-size:15px">Les 40 derniers trades</h3>
+          <div class="dt-scroll dt-tall"><table class="dt-table" data-source="dge_d7_derniers" data-row-key="actif,entree">
+            <thead><tr><th data-field="actif">ETF</th><th data-field="entree">Entrée</th><th data-field="sortie">Sortie</th><th data-field="jours">Jours</th><th data-field="rend_pct">Résultat %</th><th data-field="fin">Fin</th></tr></thead>
+            <tbody data-draw="eg-d7der"></tbody>
+          </table></div>
+        </div>
+      </div>
+      <div class="dt-two dt-sec">
+        <div class="dt-card" id="eg-moteurs-carte" data-embeddable>
+          <div class="dt-row"><div><h2 class="dt-h2">Ce que rapporte chaque moteur, année par année</h2><p class="dt-sub">Apport en points de % ; frais et marge à part. Chaque position est répartie entre les moteurs au prorata de leurs cibles ; comme ils se partagent le plafond de levier, l'apport net du Double 7 (avec moins sans, plus haut) est plus petit que sa barre.</p></div>
+            <select class="dash-select dt-sel" id="eg-mot-version" aria-label="Version"><option value="A">Version A</option><option value="C">Version C</option></select></div>
+          <div class="dt-fig" data-draw="eg-moteurs" data-source="dge_moteurs_annees" style="min-height:300px"></div>
+        </div>
+        <div class="dt-card" id="eg-crises-carte">
+          <h2 class="dt-h2">Dans les crises</h2><p class="dt-sub">Rendement sur la durée de chaque épisode, en %.</p>
+          <div class="dt-scroll"><table class="dt-table" data-source="dge_crises" data-row-key="crise">
+            <thead><tr><th data-field="crise">Épisode</th><th data-field="A_pct">A</th><th data-field="C_pct">C</th><th data-field="spy_pct">SPY</th></tr></thead>
+            <tbody data-draw="eg-crises"></tbody>
+          </table></div>
+        </div>
+      </div>
+      <div class="dt-two dt-sec">
+        <div class="dt-card" id="eg-regimes-carte">
+          <h2 class="dt-h2">Selon l'état du marché</h2><p class="dt-sub">Tendance et volatilité de SPY connues la veille ; période choisie en haut.</p>
+          <div class="dt-scroll"><table class="dt-table" data-source="dge_regimes" data-row-key="version,periode,type,regime">
+            <thead><tr><th data-field="regime">État</th><th data-field="part_temps_pct">Temps %</th><th data-field="rend_an_pct">A %/an</th><th data-field="sharpe">A Sharpe</th><th data-field="expo_moy_pct">A expo. %</th><th data-field="spy_rend_an_pct">SPY %/an</th></tr></thead>
+            <tbody data-draw="eg-regimes"></tbody>
+          </table></div>
+        </div>
+        <div class="dt-card" id="eg-panique-carte">
+          <h2 class="dt-h2">Après une panique, l'ETF rebondit-il ?</h2><p class="dt-sub">Rendement moyen de l'ETF 5 jours après, selon la profondeur de la baisse (période choisie en haut).</p>
+          <div class="dt-scroll"><table class="dt-table" data-source="dge_panique_signal" data-row-key="horizon_j,periode,profondeur">
+            <thead><tr><th data-field="profondeur">Profondeur</th><th data-field="n">Cas</th><th data-field="rend_moy_pct">Moyenne %</th><th data-field="hausse_pct">En hausse %</th><th data-field="pire_5pct_pct">Pires 5 % %</th></tr></thead>
+            <tbody data-draw="eg-panique"></tbody>
+          </table></div>
+        </div>
+      </div>
+      <div class="dt-two dt-sec">
+        <div class="dt-card" id="eg-campagnes-carte" data-embeddable>
+          <h2 class="dt-h2">Les campagnes de tendance, par durée</h2><p class="dt-sub">Version A, toutes positions (les trois moteurs), période choisie en haut. Résultat cumulé en points de capital ; les campagnes de 11 à 80 jours perdent, les longues paient tout.</p>
+          <div class="dt-fig" data-draw="eg-camp" data-source="dge_campagnes" style="min-height:240px"></div>
+        </div>
+        <div class="dt-card" id="eg-actifs-carte">
+          <h2 class="dt-h2">Par ETF</h2><p class="dt-sub">Apport annuel moyen, période choisie en haut.</p>
+          <div class="dt-scroll"><table class="dt-table" data-source="dge_actifs" data-row-key="version,periode,actif">
+            <thead><tr><th data-field="actif">ETF</th><th data-field="apport_pct_an">A %/an</th><th data-field="temps_detenu_pct">A détenu %</th><th data-field="poids_moyen_pct">A poids %</th></tr></thead>
+            <tbody data-draw="eg-actifs"></tbody>
+          </table></div>
+        </div>
+      </div>
+      <div class="dt-card dt-sec" id="eg-reculs-carte">
+        <h2 class="dt-h2">Les pires reculs</h2><p class="dt-sub">Ils ont presque tous eu lieu dans des marchés hésitants (2011, 2015‑16, 2018, 2022‑23), pas pendant les krachs : c'est là que se trouve le prochain chantier.</p>
+        <div class="dt-scroll"><table class="dt-table" data-source="dge_reculs" data-row-key="version,sommet">
+          <thead><tr><th data-field="version">Version</th><th data-field="sommet">Sommet</th><th data-field="creux">Creux</th><th data-field="retour">Retour</th><th data-field="profondeur_pct">Profondeur %</th><th data-field="duree_jours">Durée (j)</th><th data-field="spy_pendant_pct">SPY pendant %</th></tr></thead>
+          <tbody data-draw="eg-reculs"></tbody>
+        </table></div>
+      </div>
+      <div class="dt-card" id="eg-annees-carte">
+        <h2 class="dt-h2">Année par année</h2><p class="dt-sub">En %, avec SPY et le panier égal des 10 ETF.</p>
+        <div class="dt-scroll"><table class="dt-table" data-source="dge_annees" data-row-key="annee">
+          <thead><tr><th data-field="annee">Année</th><th data-field="A_pct">A</th><th data-field="C_pct">C</th><th data-field="spy_pct">SPY</th><th data-field="panier_egal_pct">Panier égal</th></tr></thead>
+          <tbody data-draw="eg-annees"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="etf-architecture" class="dt-sec" hidden>
+      <div class="dt-card dt-sec" id="arch-etf-schema">
+        <h2 class="dt-h2">Comment le modèle ETF décide</h2>
+        <p class="dt-sub">Trois moteurs indépendants, additionnés, puis un seul plafond de levier et une seule exécution. Version v3 depuis le 13/12/2026 au soir (Double 7 ajouté en v2, règles des zones sans tendance sur la tendance en v3).</p>
+        <div class="dt-flow">
+          <div class="dt-step"><b>1. Données</b><span>Cours journaliers de 10 ETF (actions US, secteurs, étranger, obligations, or, argent), après la clôture US.</span></div>
+          <div class="dt-step dt-pair"><b>2a. Moteur de tendance</b><span>Famille H3 : horizons court 10 %, moyen 30 %, long 60 %. Acheteur seulement, plafond 2, neutre sous 0,3.</span><b>2b. Moteur panique</b><span>Si la baisse des 5 derniers jours dépasse 1 écart-type, il achète, d'autant plus que la chute est forte.</span><b>2c. Double 7 protégé</b><span>Achète un plus bas de 7 jours si l'ETF et SPY sont au-dessus de leur moyenne 200 jours ; revend au plus haut de 7 jours ; coupé si la volatilité de SPY double.</span></div>
+          <div class="dt-step"><b>3. Addition</b><span>Les trois moteurs sont dimensionnés séparément (part égale du risque par ETF, cible propre de 25 % pour la panique et le Double 7) puis additionnés.</span></div>
+          <div class="dt-step"><b>4. Levier</b><span>A : volatilité cible 25 %, plafond 2×. C : 35 %, plafond 3×. Marge 2 %/an au-delà de 100 %.</span></div>
+          <div class="dt-step"><b>5. Exécution</b><span>Zone de tolérance de 25 %, pas de stop, frais 5 pb, ordre à l'ouverture de la séance suivante.</span></div>
+        </div>
+      </div>
+      <div class="dt-card" id="arch-etf-params">
+        <h2 class="dt-h2">Tous les paramètres</h2>
+        <p class="dt-sub">Figés le 13/12/2026 (Double 7 en v2, zones sans tendance en v3, le même jour) ; échelles des signaux estimées une seule fois sur 2002–2020.</p>
+        <div class="dt-scroll"><table class="dt-table dt-ptab" data-source="parametres" data-row-key="marche,ordre">
+          <thead><tr><th data-field="module">Étape</th><th data-field="parametre">Paramètre</th><th data-field="valeur">Valeur</th><th data-field="explication">À quoi il sert</th></tr></thead>
+          <tbody data-draw="arch-etf"></tbody>
+        </table></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="m-melange" class="dt-market" hidden>
+    <p class="dt-lead" id="mx-resume">Au <b data-draw="mx-date" data-source="melange_meta" data-field="derniere_date" data-row="0">—</b>, le mélange suivi depuis le 14/12/2026 vaut <b data-draw="mx-cap" data-source="melange_meta" data-field="capital_suivi" data-row="0">—</b> USD (<b data-draw="mx-tot" data-source="melange_stats" data-field="rendement_total_pct" data-where="periode=Suivi réel depuis le 14/12/2026">—</b> %), dont <b data-draw="mx-poids" data-source="melange_meta" data-field="poids_crypto_pct" data-row="0">—</b> % en crypto. On remet 60/40 dès que la crypto sort de 35–45 %.</p>
+    <p class="dt-meta">Portefeuille virtuel calculé, aucun ordre : les comptes Alpaca et Deribit restent séparés. 60 % ETF version A au levier ×1,5 (cible 25 %, comparaison jamais exécutée ; la version exécutée chez Alpaca reste à 2×) et 40 % crypto v5.1 (avant 2025 : rejeu figé de la v5). Rééquilibrage dès que la crypto sort de 35–45 % du total, constaté à la clôture ; le montant déplacé ne rapporte rien pendant 1 jour et coûte 0,2 %. Rejoué depuis le 1er janvier 2018 (2018–2022 : période de construction), suivi réel depuis le 14/12/2026. Paper trading, pas un conseil financier.</p>
+
+    <div class="dt-card dt-sec" id="carte-mx-stats" data-embeddable>
+      <h2 class="dt-h2">Résultats par période</h2><p class="dt-sub">Rejeu depuis 100 000 USD au 1er janvier 2018, et suivi réel depuis 100 000 USD au 14/12/2026.</p>
+      <div class="dt-scroll"><table class="dt-table" data-source="melange_stats" data-row-key="periode">
+        <thead><tr><th data-field="periode">Période</th><th data-field="rendement_an_pct">Par an %</th><th data-field="rendement_total_pct">Total %</th><th data-field="vol_pct">Vol. %</th><th data-field="sharpe">Sharpe</th><th data-field="pire_recul_pct">Pire recul %</th><th data-field="reequilibrages">Rééquilibrages</th><th data-field="frais_usd">Frais USD</th></tr></thead>
+        <tbody data-draw="mx-stats"></tbody>
+      </table></div>
+    </div>
+
+    <div class="dt-card dt-sec" id="graph-mx-capital" data-embeddable>
+      <h2 class="dt-h2">Capital depuis le 1er janvier 2018 (rejoué)</h2>
+      <p class="dt-sub">Échelle logarithmique. Le mélange, et pour comparaison chaque jambe seule. Avant 2023 : période de construction.</p>
+      <div class="dt-fig" data-draw="mx-equity" data-source="melange_capital" style="min-height:320px"></div>
+      <h3 class="dt-h2" style="margin-top:16px;font-size:15px">Part de la crypto et rééquilibrages</h3>
+      <p class="dt-sub">En %, avec la bande 35–45 % ; un point par rééquilibrage décidé.</p>
+      <div class="dt-fig" data-draw="mx-poidschart" data-source="melange_capital melange_reequilibrages" style="min-height:170px"></div>
+    </div>
+
+    <div class="dt-card dt-sec" id="graph-mc-melange" data-embeddable>
+      <h2 class="dt-h2">Suivi réel face à ses habitudes (bandes Monte-Carlo)</h2>
+      <p class="dt-sub">Mélange suivi depuis le 14/12/2026 (base 100). Zones bleues : 90 % (clair) et 50 % (foncé) de 10 000 futurs simulés à partir des rendements du mélange rejoué 2023–2026 ; pointillé : futur médian. Sous la zone claire : nettement moins bien que d'habitude, à creuser, pas un verdict. Aucune désactivation automatique.</p>
+      <div class="dt-fig" data-draw="mc-m" data-source="dg_mc_melange" style="min-height:300px"></div>
+      <h3 class="dt-h2" style="margin-top:16px;font-size:15px">Recul depuis le sommet : réel contre 50 %, 5 % et 1 % des futurs simulés</h3>
+      <div class="dt-fig" data-draw="mc-m-dd" data-source="dg_mc_melange" style="min-height:150px"></div>
+    </div>
+
+    <div class="dt-card dt-sec" id="table-mx-reeq" data-embeddable>
+      <h2 class="dt-h2">Derniers rééquilibrages</h2><p class="dt-sub">Les plus récents d'abord, suivi réel puis rejeu.</p>
+      <div class="dt-scroll"><table class="dt-table" data-source="melange_reequilibrages" data-row-key="portefeuille,date_decision">
+        <thead><tr><th data-field="portefeuille">Portefeuille</th><th data-field="date_decision">Décidé le</th><th data-field="date_execution">Arrivé le</th><th data-field="sens">Sens</th><th data-field="poids_crypto_avant_pct">Crypto avant %</th><th data-field="montant_usd">Montant USD</th><th data-field="frais_usd">Frais USD</th></tr></thead>
+        <tbody data-draw="mx-reeq"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const L = d3.formatLocale({decimal: ",", thousands: " ", grouping: [3], currency: ["", ""]});
+const f0 = L.format(",.0f"), f1 = L.format(",.1f"), f2 = L.format(",.2f"), f3 = L.format(".3f"), sgn1 = L.format("+,.1f"), sgn2 = L.format("+,.2f");
+const C = () => dash.colors;
+const num = (v) => (v === null || v === undefined || v === "" ? NaN : +v);
+const ok = (id) => dash.data(id).status === "ok";
+const rows = (id) => (ok(id) ? dash.data(id).data : []);
+const MAIN = "Version v5.1", MID = "Version v5", OLD = "Version v3 (précédente)";
+const S = {ver: MAIN, range: 0, btc: true, ichi: "BTC", sig: "BTC", mois: MAIN};   /* état neuf à chaque chargement, aligné sur les boutons */
+const clsPN = (v) => (v > 0 ? "up" : v < 0 ? "dn" : "");
+const parseDay = d3.utcParse("%Y-%m-%d"), parseMin = d3.utcParse("%Y-%m-%d %H:%M"), parseMonth = d3.utcParse("%Y-%m");
+const fmtDay = d3.utcFormat("%d/%m/%Y"), fmtDayShort = d3.utcFormat("%d/%m"), fmtMin = d3.utcFormat("%d/%m %Hh");
+const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+
+dash.calc("btc_total", {inputs: ["capital"], title: "BTC acheté et gardé, depuis le 1er janvier 2025 (%)",
+  description: "Dernière valeur du capital investi en BTC le 1er janvier 2025, rapportée aux 100 000 USDT de départ.",
+  fn: (capital) => { const v = capital.filter((r) => r.btc !== null && r.btc !== "").map((r) => +r.btc); return v.length ? +(((v[v.length - 1] / 100000) - 1) * 100).toFixed(2) : null; }});
+
+function stat(ver, field) { const r = rows("stats").find((x) => x.version === ver); return r ? num(r[field]) : NaN; }
+function fill(el, text, cls) { el.textContent = text; el.className = el.className.replace(/\b(up|dn)\b/g, "").trim() + (cls ? " " + cls : ""); }
+
+dash.draw("r-date", (el) => { const r = rows("meta")[0]; el.textContent = r ? fmtDay(parseMin(r.derniere_bougie)) : "—"; });
+dash.draw("r-cap", (el) => { const v = stat(MAIN, "capital"); el.textContent = isFinite(v) ? f0(v) : "—"; });
+dash.draw("r-tot", (el) => { const v = stat(MAIN, "rendement_total_pct"); el.textContent = isFinite(v) ? sgn2(v) : "—"; });
+dash.draw("r-btc", (el) => { const g = dash.data("btc_total"); el.textContent = g.status === "ok" && g.data !== null ? sgn2(g.data) : "—"; });
+dash.draw("k-cap", (el) => { const v = stat(MAIN, "capital"); el.textContent = isFinite(v) ? f0(v) : "—"; });
+dash.draw("k-cap2", (el) => { const v = stat(OLD, "capital"); el.textContent = isFinite(v) ? f0(v) : "—"; });
+for (const [k, f, fmt] of [["k-jour", "jour_pct", sgn2], ["k-mois", "mois_pct", sgn2], ["k-tot", "rendement_total_pct", sgn2], ["k-cagr", "cagr_pct", sgn2], ["k-dd", "perte_actuelle_pct", f2], ["k-ddmax", "perte_max_pct", f2]]) {
+  dash.draw(k, (el) => { const v = stat(MAIN, f); fill(el, isFinite(v) ? fmt(v) : "—", f.startsWith("perte") ? (v < -10 ? "dn" : "") : clsPN(v)); });
+}
+dash.draw("k-sh", (el) => { const v = stat(MAIN, "sharpe"); el.textContent = isFinite(v) ? f2(v) : "—"; });
+
+/* onglets et contrôles : le script écoute et ne règle que hidden / aria-* */
+const tabs = document.querySelectorAll("#onglets .dt-tab");
+function openTab(id) {
+  tabs.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sec === id)));
+  document.querySelectorAll("#m-crypto > section").forEach((s) => { s.hidden = s.id !== id; });
+}
+tabs.forEach((b) => b.addEventListener("click", () => { openTab(b.dataset.sec); dash.setLink(b.dataset.sec); }));
+const h = (location.hash || "").slice(1);
+if (["aujourdhui", "performance", "signaux", "ordres", "diagnostic", "architecture"].includes(h)) openTab(h);
+document.querySelectorAll("[data-ver]").forEach((b) => b.addEventListener("click", () => {
+  S.ver = b.dataset.ver; document.querySelectorAll("[data-ver]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); dash.draw("cartes"); }));
+document.querySelectorAll("[data-rg]").forEach((b) => b.addEventListener("click", () => {
+  S.range = +b.dataset.rg; document.querySelectorAll("[data-rg]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); dash.draw("equity"); dash.draw("dd"); }));
+document.querySelectorAll("#btn-btc").forEach((b) => b.addEventListener("click", () => { S.btc = !S.btc; b.setAttribute("aria-pressed", String(S.btc)); dash.draw("equity"); }));
+document.querySelectorAll("#ichi-actif").forEach((s) => s.addEventListener("change", () => { S.ichi = s.value; dash.draw("ichichart"); }));
+document.querySelectorAll("#sig-actif").forEach((s) => s.addEventListener("change", () => { S.sig = s.value; dash.draw("sigchart"); dash.draw("sigtable"); }));
+document.querySelectorAll("#mois-version").forEach((s) => s.addEventListener("change", () => { S.mois = s.value; dash.draw("heat"); }));
+
+/* outils de dessin */
+function svgIn(el, H) {
+  const W = Math.max(280, el.clientWidth || 600);
+  el.innerHTML = "";
+  const svg = d3.select(el).append("svg").attr("width", W).attr("height", H).attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img");
+  const tip = d3.select(el).append("div").attr("class", "dt-tip").style("display", "none");
+  return {svg, tip, W, H};
+}
+function placeTip(tip, el, x, y, html) {
+  tip.style("display", null).html(html);
+  const n = tip.node(), w = n.offsetWidth, W = el.clientWidth;
+  tip.style("left", Math.max(0, Math.min(W - w, x + 14)) + "px").style("top", Math.max(0, y - 10) + "px");
+}
+function failText(el, id) { const s = dash.data(id).status; el.innerHTML = ""; el.textContent = s === "loading" ? "Chargement…" : s === "error" ? "Données indisponibles." : "—"; }
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+
+/* cartes de décision */
+dash.draw("cartes", (el) => {
+  if (!ok("decisions")) return failText(el, "decisions");
+  const ds = rows("decisions").filter((r) => r.version === S.ver);
+  el.innerHTML = "";
+  for (const r of ds) {
+    const w = num(r.poids_actuel), tgt = num(r.poids_cible), sig = num(r.signal), pos = num(r.position_usdt), ord = num(r.ordre_usdt), stop = num(r.stop), p = num(r.proba_retournement);
+    const dir = w > 0.001 ? ["Acheteur", "l"] : w < -0.001 ? ["Vendeur", "s"] : ["Neutre", "n"];
+    const key = `version=${encodeURIComponent(r.version)}&actif=${encodeURIComponent(r.actif)}`;
+    const card = d3.select(el).append("div").attr("class", "dt-card dt-asset").attr("id", "carte-" + r.actif);
+    const hd = card.append("div").attr("class", "dt-ahead");
+    const l = hd.append("div"); l.append("span").attr("class", "dt-aname").text(r.actif + " ");
+    l.append("span").attr("class", "dt-aprice").attr("data-source", "decisions").attr("data-field", "prix").attr("data-where", key).text(f2(num(r.prix)) + "\u00a0$");
+    hd.append("span").attr("class", "dt-badge " + dir[1]).text(dir[0]);
+    const px = num(r.prix), cap = isFinite(w) && w !== 0 ? Math.abs(pos / w) : NaN, tgtU = tgt * cap;
+    const kv = card.append("div").attr("class", "dt-kvrow");
+    const a = kv.append("div"); a.append("span").text("Position actuelle");
+    a.append("b").attr("data-source", "decisions").attr("data-field", "position_usdt").attr("data-where", key).text(f0(pos) + "\u00a0USDT");
+    a.append("em").text(f1(w * 100) + "\u00a0% du capital");
+    const b = kv.append("div"); b.append("span").text("Cible du jour");
+    b.append("b").text(isFinite(tgtU) ? f0(tgtU) + "\u00a0USDT" : f1(tgt * 100) + " %"); b.append("em").text(f1(tgt * 100) + "\u00a0% du capital");
+    const c = kv.append("div"); c.append("span").text("Stop");
+    c.append("b").attr("data-source", "decisions").attr("data-field", "stop").attr("data-where", key).text(isFinite(stop) ? f0(stop) + "\u00a0$" : "—");
+    c.append("em").text(isFinite(stop) && isFinite(px) ? sgn1((stop / px - 1) * 100) + "\u00a0% du prix" : "pas de position");
+    const side = (v) => (v < 0 ? "vendeuse" : "acheteuse");
+    const qty = (u) => (isFinite(px) && px > 0 ? (Math.abs(u) / px >= 10 ? f0(Math.abs(u) / px) : f3(Math.abs(u) / px)) : "—");
+    const act = card.append("div").attr("class", "dt-act " + (isFinite(ord) && Math.abs(ord) >= 1 ? (ord < 0 ? "s" : "l") : dir[1]));
+    act.append("span").attr("class", "t").text("Décision du jour");
+    const line = act.append("span");
+    if (isFinite(ord) && Math.abs(ord) >= 1) {
+      line.append("b").text(`${ord > 0 ? "Acheter" : "Vendre"} ${f0(Math.abs(ord))} USDT de ${r.actif}`);
+      line.append("span").text(` (environ ${qty(ord)} ${r.actif}) à l'ouverture, prix de référence ${f2(px)} $. Position après l'ordre : ${tgt < 0 ? "vendeuse" : tgt > 0 ? "acheteuse" : "nulle"}, ${f1(Math.abs(tgt) * 100)}\u00a0% du capital.`);
+    } else if (Math.abs(w) > 0.001) {
+      line.append("b").text(`Garder la position ${side(w)} de ${r.actif}`);
+      line.append("span").text(` : ${f1(Math.abs(w) * 100)}\u00a0% du capital, soit ${f0(Math.abs(pos))} USDT (environ ${qty(pos)} ${r.actif} à ${f2(px)} $). Aucun ordre : l'écart avec la cible (${f1(Math.abs(tgt) * 100)}\u00a0%) est trop petit pour payer des frais.`);
+    } else {
+      line.append("b").text(`Rester sans position sur ${r.actif}`);
+      line.append("span").text(Math.abs(tgt) > 0.001 ? ` : cible ${f1(tgt * 100)}\u00a0%, en attente du prochain rééquilibrage.` : " : le signal est trop faible pour prendre position.");
+    }
+    if (isFinite(stop) && Math.abs(w) > 0.001) card.append("div").attr("class", "dt-stop")
+      .text(w < 0 ? `Stop de protection : racheter si ${r.actif} clôture une bougie 4 h au-dessus de ${f0(stop)} $.` : `Stop de protection : revendre si ${r.actif} clôture une bougie 4 h sous ${f0(stop)} $.`);
+    const why = card.append("div").attr("class", "dt-why");
+    why.append("div").attr("class", "dt-kl").text("Pourquoi");
+    const bar = (label, v, max, field, txt) => {
+      const row = why.append("div").attr("class", "dt-wl");
+      row.append("span").attr("class", "lab").text(label);
+      const bb = row.append("div").attr("class", "dt-bar"); bb.append("b");
+      const x = Math.max(-1, Math.min(1, (isFinite(v) ? v : 0) / max));
+      bb.append("i").style("left", x >= 0 ? "50%" : (50 + x * 50) + "%").style("width", Math.abs(x) * 50 + "%").style("background", x >= 0 ? "var(--up)" : "var(--dn)");
+      const vv = row.append("span").attr("class", "val").text(txt ?? (isFinite(v) ? sgn2(v) : "—"));
+      if (field) vv.attr("data-source", "decisions").attr("data-field", field).attr("data-where", key);
+    };
+    bar("Momentum 10 j", num(r.m10), 1, "m10"); bar("Momentum 30 j", num(r.m30), 1, "m30"); bar("Momentum 90 j", num(r.m90), 1, "m90");
+    bar("Signal tendance", num(r.tendance), 2, "tendance");
+    const rv = why.append("div").attr("class", "dt-wl");
+    rv.append("span").attr("class", "lab").text("Retournement");
+    rv.append("span").text(r.zone === "True" ? `en zone, risque ${f0(p * 100)}\u00a0%` : "hors zone");
+    rv.append("span").attr("class", "val").attr("data-source", "decisions").attr("data-field", "multiplicateur").attr("data-where", key).text("×" + f2(num(r.multiplicateur)));
+    const iv = why.append("div").attr("class", "dt-wl");
+    iv.append("span").attr("class", "lab").text("Ichimoku");
+    const ch = iv.append("div").attr("class", "dt-chips");
+    const sd = Math.sign(sig), nu = num(r.nuage), cr = num(r.croisement);
+    ch.append("span").attr("class", "dt-chip " + (sd !== 0 && nu === sd ? "ok" : "no")).text(nu > 0 ? "sur le nuage" : nu < 0 ? "sous le nuage" : "dans le nuage");
+    ch.append("span").attr("class", "dt-chip " + (sd !== 0 && cr === sd ? "ok" : "no")).text(cr > 0 ? "Tenkan > Kijun" : cr < 0 ? "Tenkan < Kijun" : "Tenkan = Kijun");
+    iv.append("span").attr("class", "val").attr("data-source", "decisions").attr("data-field", "bonus").attr("data-where", key).text("+" + f0(num(r.bonus) * 100) + " %");
+    const ra = why.append("div").attr("class", "dt-wl");
+    ra.append("span").attr("class", "lab").text("Rentrée anticipée");
+    const raOn = r.rentree_anticipee === true || r.rentree_anticipee === "True" || r.rentree_anticipee === "true";
+    ra.append("span").text(raOn ? "active : la tendance 30 j s'est retournée avant la 90 j" : "inactive");
+    ra.append("span").attr("class", "val").attr("data-source", "decisions").attr("data-field", "signal_avant_rentree").attr("data-where", key).text(raOn ? sgn2(num(r.signal_avant_rentree)) + " → " + sgn2(sig) : "—");
+    const yb = (v) => v === true || v === 1 || v === "true" || v === "True";
+    const zr = why.append("div").attr("class", "dt-wl");
+    zr.append("span").attr("class", "lab").text("Zones sans tendance");
+    const trv = num(r.traversee);
+    zr.append("span").text(!yb(r.regime_actif) ? "absentes de la v2" : yb(r.dans_nuage_hebdo) ? "dans le nuage Ichimoku hebdo : tendance coupée"
+      : trv > 0 ? "traversée du nuage hebdo vers le haut : achat d'au moins 1, renforcé × 1,5"
+      : trv < 0 ? "traversée du nuage hebdo vers le bas : vente d'au moins 1, renforcée × 1,5"
+      : yb(r.range_adx) ? `range : ADX ${f1(num(r.adx))} sous 20` : `aucune (ADX ${f1(num(r.adx))}, hors du nuage hebdo)`);
+    zr.append("span").attr("class", "val").attr("data-source", "decisions").attr("data-field", "coef_adx").attr("data-where", key)
+      .text(yb(r.regime_actif) && Math.abs(num(r.signal_avant_regime) - sig) > 1e-9 ? sgn2(num(r.signal_avant_regime)) + " → " + sgn2(sig) : "—");
+    const rf = why.append("div").attr("class", "dt-wl");
+    rf.append("span").attr("class", "lab").text("Entrée progressive (v4)");
+    rf.append("span").text(!yb(r.renfort_actif) ? "absente de la v3" : (r.renfort_etat || "—"));
+    rf.append("span").attr("class", "val").attr("data-source", "decisions").attr("data-field", "poids_cible").attr("data-where", key)
+      .text(yb(r.renfort_actif) && num(r.renfort_mult) < 1 ? "taille × " + f1(num(r.renfort_mult)) : "—");
+    const fv = why.append("div").attr("class", "dt-wl");
+    fv.append("span").attr("class", "lab").text("Frein de volatilité (v5)");
+    const vb = num(r.vol_btc_30j), sb = num(r.frein_seuil), fm = num(r.frein_mult);
+    fv.append("span").text(!yb(r.frein_actif) ? "absent de la v3" : fm < 1 ? `actif : BTC à ${f0(vb * 100)} % sur 30 j, au-dessus du seuil de ${f1(sb * 100)} %` : `inactif : BTC à ${f0(vb * 100)} % sur 30 j, sous le seuil de ${f1(sb * 100)} %`);
+    fv.append("span").attr("class", "val").attr("data-source", "decisions").attr("data-field", "frein_mult").attr("data-where", key)
+      .text(yb(r.frein_actif) && fm < 1 ? "taille × " + f1(fm) : "—");
+    bar("Signal final", sig, 2, "signal");
+  }
+  if (!ds.length) el.textContent = "Aucune décision pour cette version.";
+});
+
+/* graphique Ichimoku journalier */
+dash.draw("ichichart", (el) => {
+  if (!ok("ichimoku")) return failText(el, "ichimoku");
+  const d = rows("ichimoku").filter((r) => r.actif === S.ichi).map((r) => ({t: parseDay(r.j), o: +r.o, h: +r.h, l: +r.l, c: +r.c, tk: num(r.tenkan), kj: num(r.kijun), hi: num(r.nuage_haut), lo: num(r.nuage_bas)}));
+  if (!d.length) return failText(el, "ichimoku");
+  const {svg, tip, W, H} = svgIn(el, 340);
+  svg.attr("aria-label", `Prix journalier de ${S.ichi} avec nuage Ichimoku`);
+  const m = {t: 10, r: 64, b: 24, l: 8};
+  const x = d3.scaleUtc().domain(d3.extent(d, (r) => r.t)).range([m.l, W - m.r]);
+  const lo = d3.min(d, (r) => Math.min(r.l, isFinite(r.lo) ? r.lo : r.l)), hi = d3.max(d, (r) => Math.max(r.h, isFinite(r.hi) ? r.hi : r.h));
+  const y = d3.scaleLinear().domain([lo, hi]).nice().range([H - m.b, m.t]);
+  svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat("")).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${W - m.r},0)`).call(d3.axisRight(y).ticks(5).tickFormat(f0)).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 4 : 8).tickFormat(d3.utcFormat("%b %y")));
+  const cl = d.filter((r) => isFinite(r.hi) && isFinite(r.lo));
+  const above = cl.filter((r) => r.c >= r.hi).length >= cl.filter((r) => r.c <= r.lo).length;
+  svg.append("path").datum(cl).attr("d", d3.area().x((r) => x(r.t)).y0((r) => y(r.lo)).y1((r) => y(r.hi)).curve(d3.curveStepAfter))
+    .style("fill", "color-mix(in srgb, var(--cds-chart-muted) 35%, transparent)");
+  const bw = Math.max(1, (W - m.l - m.r) / d.length * 0.7);
+  svg.append("g").selectAll("line").data(d).join("line").attr("x1", (r) => x(r.t)).attr("x2", (r) => x(r.t)).attr("y1", (r) => y(r.h)).attr("y2", (r) => y(r.l))
+    .style("stroke", (r) => (r.c >= r.o ? "var(--up)" : "var(--dn)"));
+  svg.append("g").selectAll("rect").data(d).join("rect").attr("x", (r) => x(r.t) - bw / 2).attr("width", bw)
+    .attr("y", (r) => y(Math.max(r.o, r.c))).attr("height", (r) => Math.max(1, Math.abs(y(r.o) - y(r.c)))).style("fill", (r) => (r.c >= r.o ? "var(--up)" : "var(--dn)"));
+  const ln = (k, col, dash_) => svg.append("path").datum(d.filter((r) => isFinite(r[k]))).attr("d", d3.line().x((r) => x(r.t)).y((r) => y(r[k])))
+    .style("fill", "none").style("stroke", col).style("stroke-width", 1.6).style("stroke-dasharray", dash_ || null);
+  ln("tk", C()[0]); ln("kj", C()[1]);
+  const last = d[d.length - 1];
+  let yTk = isFinite(last.tk) ? y(last.tk) + 4 : NaN, yKj = isFinite(last.kj) ? y(last.kj) + 4 : NaN;
+  if (isFinite(yTk) && isFinite(yKj) && Math.abs(yTk - yKj) < 15) { const mid = (yTk + yKj) / 2, up = yTk <= yKj; yTk = mid + (up ? -8 : 8); yKj = mid + (up ? 8 : -8); }   /* étiquettes séparées */
+  const lab = (yy, txt, col) => svg.append("text").attr("x", W - m.r + 6).attr("y", Math.max(m.t + 10, Math.min(H - m.b - 2, yy))).text(txt).style("fill", col).style("font-weight", 600);
+  if (isFinite(yTk)) lab(yTk, "Tenkan", C()[0]); if (isFinite(yKj)) lab(yKj, "Kijun", C()[1]);
+  const cross = svg.append("line").style("stroke", "var(--cds-chart-reference)").style("display", "none").attr("y1", m.t).attr("y2", H - m.b);
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).style("fill", "transparent")
+    .on("pointermove", (ev) => { const [px, py] = d3.pointer(ev); const i = d3.bisector((r) => r.t).center(d, x.invert(px)); const r = d[i];
+      cross.style("display", null).attr("x1", x(r.t)).attr("x2", x(r.t));
+      placeTip(tip, el, px, py, `<b>${fmtDay(r.t)}</b><br>Ouv. ${f2(r.o)} · Clôt. ${f2(r.c)}<br>Haut ${f2(r.h)} · Bas ${f2(r.l)}<br>Tenkan ${f2(r.tk)} · Kijun ${f2(r.kj)}<br>Nuage ${f2(r.lo)} – ${f2(r.hi)}`); })
+    .on("pointerleave", () => { cross.style("display", "none"); tip.style("display", "none"); });
+});
+
+/* capital */
+function capRows() {
+  const d = rows("capital").map((r) => ({t: parseDay(r.date), a: num(r.v51), m: num(r.v5), s: num(r.v3), b: num(r.btc), da: num(r.perte_v51), dm: num(r.perte_v5), ds: num(r.perte_v3)}));
+  if (!S.range || !d.length) return d;
+  const end = d[d.length - 1].t, start = d3.utcDay.offset(end, -S.range);
+  const sub = d.filter((r) => r.t >= start);
+  const base = sub[0];
+  return sub.map((r) => ({...r, a: r.a / base.a * 100000, m: r.m / base.m * 100000, s: r.s / base.s * 100000, b: isFinite(r.b) && isFinite(base.b) ? r.b / base.b * 100000 : NaN}));
+}
+dash.draw("equity", (el) => {
+  if (!ok("capital")) return failText(el, "capital");
+  const d = capRows(); if (!d.length) return failText(el, "capital");
+  const {svg, tip, W, H} = svgIn(el, 320);
+  svg.attr("aria-label", "Capital du portefeuille, version v5 et version v3 précédente, et BTC");
+  const series = [["a", "Version v5.1", C()[0], 2.4], ["m", "Version v5", C()[2], 1.4], ["s", "Version v3", C()[1], 1.4]].concat(S.btc ? [["b", "BTC", "var(--cds-chart-muted)", 1.4]] : []);
+  const m = {t: 12, r: W < 520 ? 70 : 104, b: 24, l: 46};
+  const x = d3.scaleUtc().domain(d3.extent(d, (r) => r.t)).range([m.l, W - m.r]);
+  const vals = d.flatMap((r) => series.map(([k]) => r[k]).filter(isFinite));
+  const y = d3.scaleLinear().domain(d3.extent(vals)).nice().range([H - m.b, m.t]);
+  svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat("")).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => f0(v / 1000) + " k")).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 4 : 7).tickFormat(d3.utcFormat("%b %y")));
+  svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(100000)).attr("y2", y(100000)).style("stroke", "var(--cds-chart-reference)").style("stroke-dasharray", "3 3");
+  const lastY = [];
+  for (const [k, name, col, sw] of series.slice().reverse()) {
+    const dd = d.filter((r) => isFinite(r[k]));
+    svg.append("path").datum(dd).attr("d", d3.line().x((r) => x(r.t)).y((r) => y(r[k]))).style("fill", "none").style("stroke", col).style("stroke-width", sw);
+    const lr = dd[dd.length - 1]; if (!lr) continue;
+    let ly = y(lr[k]); for (const p of lastY) if (Math.abs(p - ly) < 14) ly = p + (ly >= p ? 14 : -14); lastY.push(ly);
+    svg.append("text").attr("x", W - m.r + 6).attr("y", ly + 4).text(W < 520 ? name.replace(" Ichimoku", "").replace("Avec", "Avec I.").replace("Sans", "Sans I.") : name).style("fill", col).style("font-weight", 600);
+  }
+  const cross = svg.append("line").style("stroke", "var(--cds-chart-reference)").style("display", "none").attr("y1", m.t).attr("y2", H - m.b);
+  const dots = svg.append("g");
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).style("fill", "transparent")
+    .on("pointermove", (ev) => { const [px, py] = d3.pointer(ev); const i = d3.bisector((r) => r.t).center(d, x.invert(px)); const r = d[i];
+      cross.style("display", null).attr("x1", x(r.t)).attr("x2", x(r.t));
+      dots.selectAll("circle").data(series.filter(([k]) => isFinite(r[k]))).join("circle").attr("r", 3.5).attr("cx", x(r.t)).attr("cy", ([k]) => y(r[k])).style("fill", ([, , c]) => c);
+      placeTip(tip, el, px, py, `<b>${fmtDay(r.t)}</b><br>` + series.filter(([k]) => isFinite(r[k])).map(([k, n]) => `${esc(n)} : ${f0(r[k])} USDT (${sgn1((r[k] / 100000 - 1) * 100)} %)`).join("<br>")); })
+    .on("pointerleave", () => { cross.style("display", "none"); dots.selectAll("circle").remove(); tip.style("display", "none"); });
+});
+dash.draw("dd", (el) => {
+  if (!ok("capital")) return failText(el, "capital");
+  const d = capRows(); if (!d.length) return failText(el, "capital");
+  const {svg, tip, W, H} = svgIn(el, 140);
+  svg.attr("aria-label", "Recul depuis le dernier sommet, en %");
+  const m = {t: 6, r: W < 520 ? 70 : 104, b: 22, l: 46};
+  const x = d3.scaleUtc().domain(d3.extent(d, (r) => r.t)).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([Math.min(-5, d3.min(d, (r) => Math.min(r.da, r.ds, isFinite(r.dm) ? r.dm : 0))), 0]).nice().range([H - m.b, m.t]);
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(3).tickFormat((v) => f0(v) + " %")).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 4 : 7).tickFormat(d3.utcFormat("%b %y")));
+  svg.append("path").datum(d).attr("d", d3.area().x((r) => x(r.t)).y0(y(0)).y1((r) => y(r.da))).style("fill", "color-mix(in srgb, var(--dn) 30%, transparent)");
+  svg.append("path").datum(d).attr("d", d3.line().x((r) => x(r.t)).y((r) => y(r.ds))).style("fill", "none").style("stroke", C()[1]).style("stroke-width", 1.2);
+  svg.append("path").datum(d.filter((r) => isFinite(r.dm))).attr("d", d3.line().x((r) => x(r.t)).y((r) => y(r.dm))).style("fill", "none").style("stroke", C()[2]).style("stroke-width", 1.2).style("stroke-dasharray", "4 2");
+  svg.append("text").attr("x", W - m.r + 6).attr("y", m.t + 12).text("v5.1 (aire)").style("fill", "var(--dn)").style("font-weight", 600);
+  svg.append("text").attr("x", W - m.r + 6).attr("y", m.t + 28).text("v5 (tirets)").style("fill", C()[2]).style("font-weight", 600);
+  svg.append("text").attr("x", W - m.r + 6).attr("y", m.t + 44).text("v3 (trait)").style("fill", C()[1]).style("font-weight", 600);
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).style("fill", "transparent")
+    .on("pointermove", (ev) => { const [px, py] = d3.pointer(ev); const r = d[d3.bisector((q) => q.t).center(d, x.invert(px))];
+      placeTip(tip, el, px, py, `<b>${fmtDay(r.t)}</b><br>Version v5.1 : ${f1(r.da)} %<br>Version v5 : ${f1(r.dm)} %<br>Version v3 : ${f1(r.ds)} %`); })
+    .on("pointerleave", () => tip.style("display", "none"));
+});
+
+/* grilles de rendements mensuels */
+function heatColor(v, max) {
+  if (!isFinite(v)) return "transparent";
+  const k = Math.min(1, Math.abs(v) / max);
+  return `color-mix(in srgb, ${v >= 0 ? "var(--up)" : "var(--dn)"} ${Math.round(12 + k * 58)}%, transparent)`;
+}
+function heatGrid(el, data, withYear) {
+  el.innerHTML = "";
+  const years = [...new Set(data.map((r) => r.m.slice(0, 4)))].sort();
+  const grid = d3.select(el).append("div").attr("class", "dt-heat").style("grid-template-columns", `44px repeat(12, minmax(0,1fr))${withYear ? " 56px" : ""}`);
+  grid.append("div").attr("class", "hd").text("");
+  MOIS.forEach((n) => grid.append("div").attr("class", "hd").text(el.clientWidth < 520 ? n.slice(0, 1).toUpperCase() : n));
+  if (withYear) grid.append("div").attr("class", "hd").text("Année");
+  const max = d3.max(data, (r) => Math.abs(r.v)) || 1;
+  for (const y of years) {
+    grid.append("div").attr("class", "hd").text(y);
+    let acc = 1;
+    for (let i = 1; i <= 12; i++) {
+      const k = `${y}-${String(i).padStart(2, "0")}`, r = data.find((q) => q.m === k);
+      const c = grid.append("div").style("background", heatColor(r ? r.v : NaN, max)).text(r ? f1(r.v) : "");
+      if (r) { acc *= 1 + r.v / 100; if (r.src) c.attr("data-source", r.src).attr("data-field", r.f).attr("data-where", "mois=" + k); }
+    }
+    if (withYear) grid.append("div").style("font-weight", 600).attr("class", clsPN(acc - 1)).text(sgn1((acc - 1) * 100));
+  }
+}
+dash.draw("heat", (el) => {
+  if (!ok("mensuel")) return failText(el, "mensuel");
+  const f = S.mois === OLD ? "v3" : S.mois === MID ? "v5" : "v51";
+  heatGrid(el, rows("mensuel").map((r) => ({m: r.mois, v: num(r[f]), src: "mensuel", f})), true);
+});
+dash.draw("hist", (el) => {
+  if (!ok("historique")) return failText(el, "historique");
+  heatGrid(el, rows("historique").map((r) => ({m: r.mois, v: num(r.rendement), src: "historique", f: "rendement"})), true);
+});
+dash.draw("statstable", (tb) => {
+  tb.innerHTML = "";
+  for (const r of rows("stats")) {
+    const tr = d3.select(tb).append("tr");
+    tr.append("td").text(r.version); tr.append("td").text(f0(num(r.capital))); tr.append("td").text(sgn2(num(r.rendement_total_pct)));
+    tr.append("td").text(f1(num(r.vol_pct))); tr.append("td").text(f2(num(r.sharpe))); tr.append("td").text(f1(num(r.perte_max_pct))); tr.append("td").text(f0(num(r.frais_usdt)));
+  }
+});
+
+/* signaux 4 h */
+function sigRows() { return rows("signaux_4h").filter((r) => r.actif === S.sig).map((r) => ({...r, tt: parseMin(r.t), px: +r.prix, sg: num(r.signal), td: num(r.tendance), ci: num(r.cible), pp: num(r.p), bo: num(r.bonus), mu: num(r.mult)})); }
+dash.draw("sigchart", (el) => {
+  if (!ok("signaux_4h")) return failText(el, "signaux_4h");
+  const d = sigRows(); if (!d.length) return failText(el, "signaux_4h");
+  const {svg, tip, W, H} = svgIn(el, 500);
+  svg.attr("aria-label", `Prix, signal, bonus Ichimoku et position visée pour ${S.sig}, en 4 heures`);
+  const m = {l: 8, r: 64}, P = [[22, 180], [206, 340], [358, 370], [396, 476]];
+  const x = d3.scaleUtc().domain(d3.extent(d, (r) => r.tt)).range([m.l, W - m.r]);
+  const yP = d3.scaleLinear().domain(d3.extent(d, (r) => r.px)).nice().range([P[0][1], P[0][0]]);
+  const yS = d3.scaleLinear().domain([-2, 2]).range([P[1][1], P[1][0]]);
+  const ciMax = Math.max(0.05, d3.max(d, (r) => Math.abs(r.ci)) || 0.05);
+  const yC = d3.scaleLinear().domain([-ciMax, ciMax]).nice().range([P[3][1], P[3][0]]);
+  const ax = (sc, fmt, n) => svg.append("g").attr("class", "axis").attr("transform", `translate(${W - m.r},0)`).call(d3.axisRight(sc).ticks(n).tickFormat(fmt)).call((g) => g.select(".domain").remove());
+  ax(yP, f0, 4); ax(yS, (v) => (v > 0 ? "+" : "") + v, 4); ax(yC, (v) => f0(v * 100) + " %", 3);
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${P[3][1] + 2})`).call(d3.axisBottom(x).ticks(W < 520 ? 4 : 7).tickFormat(d3.utcFormat("%d %b")));
+  for (const sc of [yS, yC]) svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", sc(0)).attr("y2", sc(0)).style("stroke", "var(--cds-chart-reference)");
+  const cap = (txt, yy, col, x0) => svg.append("text").attr("x", x0 ?? m.l).attr("y", yy).text(txt).style("fill", col).style("font-weight", 600).style("font-size", "12px");
+  cap("Prix " + S.sig, P[0][0] - 8, "var(--color-fg)"); svg.append("text").attr("x", m.l + 70).attr("y", P[0][0] - 8).text("points rouges : zone de retournement");
+  cap("Signal final", P[1][0] - 8, C()[0]); svg.append("text").attr("x", m.l + 82).attr("y", P[1][0] - 8).text("pointillés : tendance seule");
+  cap("Bonus Ichimoku", P[2][0] - 6, "var(--color-fg)"); svg.append("text").attr("x", m.l + 104).attr("y", P[2][0] - 6).text("plus foncé = bonus plus fort (10 à 30 %)");
+  cap("Position visée", P[3][0] - 8, C()[0]);
+  const bw = Math.max(1, (W - m.l - m.r) / d.length);
+  svg.append("g").selectAll("rect").data(d.filter((r) => r.bo > 0)).join("rect").attr("x", (r) => x(r.tt)).attr("width", bw + 0.5)
+    .attr("y", P[2][0]).attr("height", P[2][1] - P[2][0]).style("fill", (r) => `color-mix(in srgb, ${C()[0]} ${Math.round(25 + r.bo * 220)}%, transparent)`);
+  svg.append("path").datum(d).attr("d", d3.line().x((r) => x(r.tt)).y((r) => yP(r.px))).style("fill", "none").style("stroke", "var(--color-fg)").style("stroke-width", 1.4);
+  svg.append("g").selectAll("circle").data(d.filter((r) => isFinite(r.pp))).join("circle").attr("cx", (r) => x(r.tt)).attr("cy", (r) => yP(r.px)).attr("r", 2.2).style("fill", "var(--cds-chart-status-critical)");
+  svg.append("path").datum(d.filter((r) => isFinite(r.td))).attr("d", d3.line().x((r) => x(r.tt)).y((r) => yS(r.td)).curve(d3.curveStepAfter)).style("fill", "none").style("stroke", C()[1]).style("stroke-width", 1.2).style("stroke-dasharray", "4 3");
+  svg.append("path").datum(d.filter((r) => isFinite(r.sg))).attr("d", d3.line().x((r) => x(r.tt)).y((r) => yS(r.sg)).curve(d3.curveStepAfter)).style("fill", "none").style("stroke", C()[0]).style("stroke-width", 2);
+  svg.append("path").datum(d.filter((r) => isFinite(r.ci))).attr("d", d3.area().x((r) => x(r.tt)).y0(yC(0)).y1((r) => yC(r.ci)).curve(d3.curveStepAfter)).style("fill", "color-mix(in srgb, " + C()[0] + " 35%, transparent)");
+  const cross = svg.append("line").style("stroke", "var(--cds-chart-reference)").style("display", "none").attr("y1", P[0][0]).attr("y2", P[3][1]);
+  svg.append("rect").attr("x", m.l).attr("y", P[0][0]).attr("width", W - m.l - m.r).attr("height", P[3][1] - P[0][0]).style("fill", "transparent")
+    .on("pointermove", (ev) => { const [px, py] = d3.pointer(ev); const r = d[d3.bisector((q) => q.tt).center(d, x.invert(px))];
+      cross.style("display", null).attr("x1", x(r.tt)).attr("x2", x(r.tt));
+      placeTip(tip, el, px, py, `<b>${fmtMin(r.tt)} UTC</b> · ${f2(r.px)} $<br>Momentum 10/30/90 j : ${f2(num(r.m10))} / ${f2(num(r.m30))} / ${f2(num(r.m90))}<br>Tendance ${f2(r.td)} · ${isFinite(r.pp) ? "retournement " + f0(r.pp * 100) + " %" : "hors zone"} · mult. ×${f2(r.mu)}<br>Nuage ${num(r.nuage) > 0 ? "dessus" : num(r.nuage) < 0 ? "dessous" : "dedans"} · croisement ${num(r.crois) > 0 ? "haussier" : num(r.crois) < 0 ? "baissier" : "neutre"} · bonus +${f0(r.bo * 100)} %<br><b>Signal ${f2(r.sg)}</b> · position visée ${f1(r.ci * 100)} %`); })
+    .on("pointerleave", () => { cross.style("display", "none"); tip.style("display", "none"); });
+});
+dash.draw("sigtable", (tb) => {
+  tb.innerHTML = "";
+  const d = sigRows().slice(-36).reverse();
+  for (const r of d) {
+    const tr = d3.select(tb).append("tr").attr("data-key", `${encodeURIComponent(r.actif)},${encodeURIComponent(r.t)}`);
+    const cells = [r.t, f2(r.px), f2(num(r.m10)), f2(num(r.m30)), f2(num(r.m90)), f2(r.td), isFinite(r.pp) ? f0(r.pp * 100) + " %" : "–", "×" + f2(r.mu),
+      num(r.nuage) > 0 ? "dessus" : num(r.nuage) < 0 ? "dessous" : "dedans", num(r.crois) > 0 ? "haussier" : num(r.crois) < 0 ? "baissier" : "–", "+" + f0(r.bo * 100) + " %", f2(r.sg), f1(r.ci * 100) + " %"];
+    cells.forEach((c, i) => { const td = tr.append("td").text(c); if (i === 11) td.attr("class", clsPN(r.sg)); });
+  }
+});
+
+/* positions et ordres */
+dash.draw("pos", (el) => {
+  if (!ok("positions")) return failText(el, "positions");
+  const d = rows("positions").map((r) => ({t: parseDay(r.date), BTC: num(r.BTC), ETH: num(r.ETH), SOL: num(r.SOL)}));
+  if (!d.length) return failText(el, "positions");
+  const {svg, tip, W, H} = svgIn(el, 260);
+  svg.attr("aria-label", "Positions en pourcentage du capital pour BTC, ETH et SOL");
+  const m = {t: 10, r: 64, b: 22, l: 8}, keys = [["BTC", C()[0]], ["ETH", C()[1]], ["SOL", C()[2] || "var(--cds-chart-muted)"]];
+  const x = d3.scaleUtc().domain(d3.extent(d, (r) => r.t)).range([m.l, W - m.r]);
+  const ext = d3.max(d, (r) => Math.max(...keys.map(([k]) => Math.abs(r[k] || 0)))) || 0.1;
+  const y = d3.scaleLinear().domain([-ext, ext]).nice().range([H - m.b, m.t]);
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${W - m.r},0)`).call(d3.axisRight(y).ticks(5).tickFormat((v) => f0(v * 100) + " %")).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 4 : 7).tickFormat(d3.utcFormat("%b %y")));
+  svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0)).style("stroke", "var(--cds-chart-reference)");
+  for (const [k, col] of keys) svg.append("path").datum(d.filter((r) => isFinite(r[k]))).attr("d", d3.line().x((r) => x(r.t)).y((r) => y(r[k])).curve(d3.curveStepAfter)).style("fill", "none").style("stroke", col).style("stroke-width", 1.5);
+  const lg = svg.append("g").attr("transform", `translate(${m.l + 4},${m.t + 8})`);
+  keys.forEach(([k, col], i) => { lg.append("rect").attr("x", i * 54).attr("y", -8).attr("width", 10).attr("height", 10).style("fill", col); lg.append("text").attr("x", i * 54 + 14).attr("y", 1).text(k); });
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).style("fill", "transparent")
+    .on("pointermove", (ev) => { const [px, py] = d3.pointer(ev); const r = d[d3.bisector((q) => q.t).center(d, x.invert(px))];
+      placeTip(tip, el, px, py, `<b>${fmtDay(r.t)}</b><br>` + keys.map(([k]) => `${k} : ${isFinite(r[k]) ? f1(r[k] * 100) + " %" : "–"}`).join("<br>")); })
+    .on("pointerleave", () => tip.style("display", "none"));
+});
+dash.draw("ordtable", (tb) => {
+  tb.innerHTML = "";
+  for (const r of rows("ordres").slice(0, 150)) {
+    const tr = d3.select(tb).append("tr");
+    tr.append("td").text(r.heure); tr.append("td").text(r.actif); tr.append("td").attr("class", r.sens === "achat" ? "up" : "dn").text(r.sens);
+    tr.append("td").text(f0(num(r.montant_usdt))); tr.append("td").text(f2(num(r.prix))); tr.append("td").text(f2(num(r.frais_usdt)));
+  }
+});
+
+/* ===== Diagnostic ===== */
+S.dgp = "2023–2026 (hors construction)"; S.hz = 30;
+const P1 = "2018–2022 (construction)", P2 = "2023–2026 (hors construction)";
+const PCOL = () => ({[P1]: "var(--cds-chart-muted)", [P2]: C()[0]});
+const REGC = {"Haussier": "var(--up)", "Baissier": "var(--dn)", "Sans tendance": "var(--cds-chart-muted)"};
+document.querySelectorAll("#dg-periode").forEach((s) => s.addEventListener("change", () => { S.dgp = s.value; ["dg-reg-t", "dg-reg-v", "dg-av-t", "dg-campres", "dg-lien"].forEach((n) => dash.draw(n)); }));
+document.querySelectorAll("[data-hz]").forEach((b) => b.addEventListener("click", () => { S.hz = +b.dataset.hz; document.querySelectorAll("[data-hz]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); dash.draw("dg-tranches"); dash.draw("dg-ic"); }));
+function legend(svg, items, x0, y0) { let x = x0; for (const [t, c] of items) { svg.append("rect").attr("x", x).attr("y", y0 - 9).attr("width", 10).attr("height", 10).style("fill", c); const tx = svg.append("text").attr("x", x + 14).attr("y", y0).text(t); x += 22 + tx.node().getComputedTextLength(); } }
+function bandAxisX(svg, x, H, m) { svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickSize(0)).call((g) => g.select(".domain").remove()); }
+
+dash.draw("dg-cap", (el) => {
+  if (!ok("dg_capital")) return failText(el, "dg_capital");
+  const d = rows("dg_capital").map((r) => ({t: parseDay(r.date), b: num(r.bot), c: num(r.btc), g: r.regime})).filter((r) => isFinite(r.b));
+  const {svg, tip, W, H} = svgIn(el, 330);
+  svg.attr("aria-label", "Capital du bot et de BTC depuis 2018, échelle logarithmique, avec le régime de BTC");
+  const m = {t: 12, r: W < 520 ? 52 : 70, b: 40, l: 46};
+  const x = d3.scaleUtc().domain(d3.extent(d, (r) => r.t)).range([m.l, W - m.r]);
+  const y = d3.scaleLog().domain([d3.min(d, (r) => Math.min(r.b, isFinite(r.c) ? r.c : r.b)) * 0.9, d3.max(d, (r) => Math.max(r.b, isFinite(r.c) ? r.c : r.b)) * 1.1]).range([H - m.b - 14, m.t]);
+  const lt = [25, 50, 100, 200, 400, 800, 1600, 3200].filter((v) => v >= y.domain()[0] && v <= y.domain()[1]);
+  svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(lt).tickSize(-(W - m.l - m.r)).tickFormat("")).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(lt).tickFormat((v) => f0(v))).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b + 4})`).call(d3.axisBottom(x).ticks(W < 520 ? 4 : 9).tickFormat(d3.utcFormat("%Y")));
+  const bw = (W - m.l - m.r) / d.length + 0.6;
+  svg.append("g").selectAll("rect").data(d).join("rect").attr("x", (r) => x(r.t)).attr("width", bw).attr("y", H - m.b - 10).attr("height", 8).style("fill", (r) => REGC[r.g] || "transparent").style("opacity", 0.55);
+  svg.append("line").attr("x1", x(parseDay("2023-01-01"))).attr("x2", x(parseDay("2023-01-01"))).attr("y1", m.t).attr("y2", H - m.b - 12).style("stroke", "var(--cds-chart-reference)").style("stroke-dasharray", "4 3");
+  svg.append("text").attr("x", x(parseDay("2023-01-01")) + 4).attr("y", m.t + 10).text("hors construction →");
+  svg.append("path").datum(d.filter((r) => isFinite(r.c))).attr("d", d3.line().x((r) => x(r.t)).y((r) => y(r.c))).style("fill", "none").style("stroke", "var(--cds-chart-muted)").style("stroke-width", 1.2);
+  svg.append("path").datum(d).attr("d", d3.line().x((r) => x(r.t)).y((r) => y(r.b))).style("fill", "none").style("stroke", C()[0]).style("stroke-width", 2);
+  const lb = d[d.length - 1], lc = d.filter((r) => isFinite(r.c)).pop();
+  svg.append("text").attr("x", W - m.r + 4).attr("y", y(lb.b) + 4).text("Bot").style("fill", C()[0]).style("font-weight", 600);
+  if (lc) svg.append("text").attr("x", W - m.r + 4).attr("y", y(lc.c) + 4).text("BTC").style("fill", "var(--cds-chart-muted)").style("font-weight", 600);
+  legend(svg, [["Haussier", REGC.Haussier], ["Sans tendance", REGC["Sans tendance"]], ["Baissier", REGC.Baissier]], m.l, H - 2);
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).style("fill", "transparent")
+    .on("pointermove", (ev) => { const [px, py] = d3.pointer(ev); const r = d[d3.bisector((q) => q.t).center(d, x.invert(px))];
+      placeTip(tip, el, px, py, `<b>${fmtDay(r.t)}</b><br>Bot : ${f0(r.b)} (×${f2(r.b / 100)})<br>BTC : ${isFinite(r.c) ? f0(r.c) : "–"}<br>Régime BTC : ${esc(r.g)}`); })
+    .on("pointerleave", () => tip.style("display", "none"));
+});
+function regTable(tb, type) {
+  tb.innerHTML = "";
+  for (const r of rows("dg_regimes").filter((q) => q.periode === S.dgp && q.type === type)) {
+    const tr = d3.select(tb).append("tr").attr("data-key", [r.periode, r.type, r.regime].map(encodeURIComponent).join(","));
+    tr.append("td").text(r.regime); tr.append("td").text(f0(num(r.part_temps_pct)));
+    tr.append("td").attr("class", clsPN(num(r.bot_rend_an_pct))).text(sgn1(num(r.bot_rend_an_pct))); tr.append("td").text(sgn1(num(r.btc_rend_an_pct))); tr.append("td").text(f2(num(r.bot_sharpe)));
+  }
+}
+dash.draw("dg-reg-t", (tb) => regTable(tb, "Tendance de BTC"));
+dash.draw("dg-reg-v", (tb) => regTable(tb, "Volatilité de BTC"));
+
+function groupedBars(el, cats, groups, getV, opts) {
+  const {svg, tip, W, H} = svgIn(el, opts.h || 280);
+  svg.attr("aria-label", opts.label);
+  const m = {t: 24, r: 10, b: opts.bottom || 34, l: 46};
+  const x0 = d3.scaleBand().domain(cats).range([m.l, W - m.r]).padding(0.22);
+  const x1 = d3.scaleBand().domain(groups.map((g) => g[0])).range([0, x0.bandwidth()]).padding(0.08);
+  const vals = cats.flatMap((c) => groups.map(([g]) => getV(c, g))).filter(isFinite);
+  const y = d3.scaleLinear().domain([Math.min(0, d3.min(vals)), Math.max(0, d3.max(vals))]).nice().range([H - m.b, m.t]);
+  svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat("")).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(opts.fmt || ((v) => L.format("~f")(v)))).call((g) => g.select(".domain").remove());
+  svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0)).style("stroke", "var(--cds-chart-axis)");
+  const ax = svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b + 4})`).call(d3.axisBottom(x0).tickSize(0)).call((g) => g.select(".domain").remove());
+  if (W < 560 && opts.rotate) ax.selectAll("text").attr("transform", "rotate(-30)").style("text-anchor", "end");
+  for (const c of cats) for (const [g, col] of groups) {
+    const v = getV(c, g); if (!isFinite(v)) continue;
+    svg.append("rect").attr("x", x0(c) + x1(g)).attr("width", x1.bandwidth()).attr("y", y(Math.max(0, v))).attr("height", Math.max(1, Math.abs(y(v) - y(0)))).style("fill", col)
+      .on("pointermove", (ev) => { const [px, py] = d3.pointer(ev, el); placeTip(tip, el, px, py, `<b>${esc(c)}</b><br>${esc(g)} : ${(opts.tipFmt || f2)(v)}${opts.unit || ""}`); })
+      .on("pointerleave", () => tip.style("display", "none"));
+  }
+  legend(svg, groups, m.l, 12);
+  return {svg, x0, y};
+}
+dash.draw("dg-tranches", (el) => {
+  if (!ok("dg_tranches")) return failText(el, "dg_tranches");
+  const d = rows("dg_tranches"); const cats = [...new Set(d.sort((a, b) => num(a.ordre) - num(b.ordre)).map((r) => r.tranche))];
+  const f = `rend_${S.hz}j_moy_pct`;
+  groupedBars(el, cats, [[P1, PCOL()[P1]], [P2, PCOL()[P2]]], (c, g) => { const r = d.find((q) => q.tranche === c && q.periode === g); return r ? num(r[f]) : NaN; },
+    {label: `Rendement moyen à ${S.hz} jours selon la force du signal`, unit: " %", rotate: true, bottom: 44, fmt: (v) => f0(v) + " %"});
+});
+dash.draw("dg-ic", (el) => {
+  if (!ok("dg_ic")) return failText(el, "dg_ic");
+  const d = rows("dg_ic").filter((r) => r.actif === "Tous"); const cats = [...new Set(d.map((r) => r.composante))];
+  const f = `ic_${S.hz}j`;
+  groupedBars(el, cats, [[P1, PCOL()[P1]], [P2, PCOL()[P2]]], (c, g) => { const r = d.find((q) => q.composante === c && q.periode === g); return r ? num(r[f]) : NaN; },
+    {label: "Corrélation de rang de chaque composante avec le rendement suivant", h: 220, rotate: true, bottom: 44, fmt: (v) => L.format(".2f")(v), tipFmt: (v) => L.format(".3f")(v)});
+});
+dash.draw("dg-av", (el) => {
+  if (!ok("dg_achatvente")) return failText(el, "dg_achatvente");
+  const d = rows("dg_achatvente"); const yrs = [...new Set(d.map((r) => r.annee))].sort();
+  const sum = (y, side) => d3.sum(d.filter((r) => r.annee === y && r.cote === side), (r) => num(r.contribution_pct));
+  groupedBars(el, yrs, [["Achats", "var(--up)"], ["Ventes à découvert", "var(--dn)"], ["Frais", "var(--cds-chart-muted)"]],
+    (y, g) => sum(y, g === "Achats" ? "Acheteur" : g === "Frais" ? "Frais" : "Vendeur"), {label: "Contribution des achats, ventes et frais par année", unit: " pts", fmt: (v) => f0(v)});
+});
+dash.draw("dg-av-t", (tb) => {
+  tb.innerHTML = ""; if (!ok("dg_achatvente")) return;
+  const inP = (y) => S.dgp === "Toute la période" || (S.dgp === P1 ? +y < 2023 : +y >= 2023);
+  const d = rows("dg_achatvente").filter((r) => inP(r.annee));
+  for (const a of ["BTC", "ETH", "SOL"]) {
+    const L_ = d.filter((r) => r.actif === a && r.cote === "Acheteur"), Sh = d.filter((r) => r.actif === a && r.cote === "Vendeur");
+    const tr = d3.select(tb).append("tr"); tr.append("td").text(a);
+    const lv = d3.sum(L_, (r) => num(r.contribution_pct)), sv = d3.sum(Sh, (r) => num(r.contribution_pct));
+    tr.append("td").attr("class", clsPN(lv)).text(sgn1(lv)); tr.append("td").attr("class", clsPN(sv)).text(sgn1(sv));
+    tr.append("td").text(f0(d3.mean(L_, (r) => num(r.part_temps_pct)))); tr.append("td").text(f0(d3.mean(Sh, (r) => num(r.part_temps_pct))));
+  }
+  const fr = d3.sum(d.filter((r) => r.cote === "Frais"), (r) => num(r.contribution_pct)), fu = d3.sum(d.filter((r) => r.cote === "Funding"), (r) => num(r.contribution_pct));
+  const tr = d3.select(tb).append("tr"); tr.append("td").text("Frais / funding"); tr.append("td").attr("class", "dn").text(sgn1(fr)); tr.append("td").attr("class", clsPN(fu)).text(sgn1(fu)); tr.append("td").text(""); tr.append("td").text("");
+});
+dash.draw("dg-camp", (el) => {
+  if (!ok("dg_campagnes")) return failText(el, "dg_campagnes");
+  const d = rows("dg_campagnes").map((r) => ({...r, du: Math.max(0.17, num(r.duree_jours)), v: num(r.resultat_pct)}));
+  const {svg, tip, W, H} = svgIn(el, 300);
+  svg.attr("aria-label", "Campagnes : durée en jours et résultat en pourcentage du capital");
+  const m = {t: 22, r: 12, b: 30, l: 40};
+  const x = d3.scaleLog().domain([0.17, d3.max(d, (r) => r.du) * 1.1]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain(d3.extent(d, (r) => r.v)).nice().range([H - m.b, m.t]);
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([0.5, 1, 3, 10, 30, 100]).tickFormat((v) => f0(v) >= 1 ? L.format("~f")(v) + " j" : L.format("~f")(v) + " j"));
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => f0(v))).call((g) => g.select(".domain").remove());
+  svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0)).style("stroke", "var(--cds-chart-axis)");
+  svg.append("g").selectAll("circle").data(d).join("circle").attr("cx", (r) => x(r.du)).attr("cy", (r) => y(r.v)).attr("r", 3)
+    .style("fill", (r) => (r.sens === "Acheteur" ? "var(--up)" : "var(--dn)")).style("opacity", (r) => (r.periode === S.dgp || S.dgp === "Toute la période" ? 0.75 : 0.15))
+    .on("pointermove", (ev, r) => { const [px, py] = d3.pointer(ev, el); placeTip(tip, el, px, py, `<b>${esc(r.actif)} ${esc(r.sens.toLowerCase())}</b><br>${esc(r.debut)} → ${esc(r.fin)} (${f1(r.du)} j)<br>Résultat : ${sgn2(r.v)} % du capital`); })
+    .on("pointerleave", () => tip.style("display", "none"));
+  legend(svg, [["Acheteur", "var(--up)"], ["Vendeur", "var(--dn)"]], m.l, 12);
+  svg.append("text").attr("x", W - m.r).attr("y", 12).style("text-anchor", "end").text("points pâles : autre période");
+});
+dash.draw("dg-campres", (tb) => {
+  tb.innerHTML = ""; const r = rows("dg_campres").find((q) => q.periode === S.dgp); if (!r) return;
+  const tr0 = d3.select(tb);
+  const L2 = [["Campagnes", f0(num(r.n))], ["Gagnantes", f0(num(r.gagnantes_pct)) + " %"], ["Gain moyen d'une gagnante", sgn2(num(r.gain_moyen_pct)) + " % du capital"],
+    ["Perte moyenne d'une perdante", sgn2(num(r.perte_moyenne_pct)) + " % du capital"], ["Gain moyen ÷ perte moyenne", f1(num(r.ratio_gain_perte))],
+    ["Durée moyenne des gagnantes", f0(num(r.duree_moy_gagnantes_j)) + " j"], ["Durée moyenne des perdantes", f0(num(r.duree_moy_perdantes_j)) + " j"],
+    ["Part du résultat faite par les 10 % meilleures", f0(num(r.part_top10_pct_du_total)) + " %"], ["Résultat total des campagnes", sgn1(num(r.resultat_total_pct)) + " pts"]];
+  for (const [k, v] of L2) { const tr = tr0.append("tr"); tr.append("td").text(k); tr.append("td").text(v); }
+});
+dash.draw("dg-cal", (el) => {
+  if (!ok("dg_retcal")) return failText(el, "dg_retcal");
+  const d = rows("dg_retcal").map((r) => ({...r, a: num(r.risque_annonce_pct), o: num(r.taux_reel_pct)}));
+  const {svg, tip, W, H} = svgIn(el, 300);
+  svg.attr("aria-label", "Calibration du modèle de retournement : risque annoncé contre taux observé");
+  const m = {t: 24, r: 14, b: 34, l: 44};
+  const mx = Math.max(45, d3.max(d, (r) => Math.max(r.a, r.o)) + 5);
+  const x = d3.scaleLinear().domain([0, mx]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0, mx]).range([H - m.b, m.t]);
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat((v) => v + " %"));
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => v + " %"));
+  svg.append("line").attr("x1", x(0)).attr("y1", y(0)).attr("x2", x(mx)).attr("y2", y(mx)).style("stroke", "var(--cds-chart-reference)").style("stroke-dasharray", "4 3");
+  svg.append("text").attr("x", W - m.r - 4).attr("y", H - m.b - 6).style("text-anchor", "end").text("risque annoncé");
+  svg.append("text").attr("x", m.l + 4).attr("y", m.t - 6).text("retournements observés");
+  for (const p of [P1, P2]) {
+    const q = d.filter((r) => r.periode === p).sort((a, b) => a.a - b.a);
+    svg.append("path").datum(q).attr("d", d3.line().x((r) => x(r.a)).y((r) => y(r.o))).style("fill", "none").style("stroke", PCOL()[p]).style("stroke-width", 2);
+    svg.append("g").selectAll("circle").data(q).join("circle").attr("cx", (r) => x(r.a)).attr("cy", (r) => y(r.o)).attr("r", 4).style("fill", PCOL()[p])
+      .on("pointermove", (ev, r) => { const [px, py] = d3.pointer(ev, el); placeTip(tip, el, px, py, `<b>${esc(p)}</b><br>Cinquième n°${r.quintile} : annoncé ${f1(r.a)} %, observé ${f1(r.o)} %<br>${f0(num(r.n))} épisodes`); })
+      .on("pointerleave", () => tip.style("display", "none"));
+  }
+  legend(svg, [[P1, PCOL()[P1]], [P2, PCOL()[P2]]], m.l + 140 > W ? m.l : m.l + 4, H - 2);
+});
+dash.draw("dg-retstats", (tb) => {
+  tb.innerHTML = "";
+  for (const r of rows("dg_retstats")) { const tr = d3.select(tb).append("tr"); tr.append("td").text(r.periode); tr.append("td").text(f0(num(r.episodes))); tr.append("td").text(f1(num(r.taux_reel_pct)));
+    tr.append("td").attr("class", num(r.auc) < 0.5 ? "dn" : "up").text(L.format(".2f")(num(r.auc))); tr.append("td").attr("class", clsPN(num(r.gain_brier_pct))).text(sgn1(num(r.gain_brier_pct))); }
+});
+dash.draw("dg-app", (el) => {
+  if (!ok("dg_apports")) return failText(el, "dg_apports");
+  let ci = 0, cm = 0;
+  const d = rows("dg_apports").map((r) => ({t: parseMonth(r.mois), i: (ci += num(r.apport_ichimoku) || 0), m: (cm += num(r.apport_multiplicateur) || 0), g: r.regime}));
+  const {svg, tip, W, H} = svgIn(el, 260);
+  svg.attr("aria-label", "Écart cumulé de rendement apporté par Ichimoku et par le multiplicateur");
+  const m = {t: 24, r: W < 520 ? 70 : 110, b: 26, l: 40};
+  const x = d3.scaleUtc().domain(d3.extent(d, (r) => r.t)).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([Math.min(0, d3.min(d, (r) => Math.min(r.i, r.m))), d3.max(d, (r) => Math.max(r.i, r.m))]).nice().range([H - m.b, m.t]);
+  svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat("")).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => f0(v))).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 4 : 9).tickFormat(d3.utcFormat("%Y")));
+  svg.append("line").attr("x1", x(parseDay("2023-01-01"))).attr("x2", x(parseDay("2023-01-01"))).attr("y1", m.t).attr("y2", H - m.b).style("stroke", "var(--cds-chart-reference)").style("stroke-dasharray", "4 3");
+  for (const [k, n, col] of [["i", "Ichimoku", C()[0]], ["m", "Multiplicateur", C()[1]]]) {
+    svg.append("path").datum(d).attr("d", d3.line().x((r) => x(r.t)).y((r) => y(r[k]))).style("fill", "none").style("stroke", col).style("stroke-width", 2);
+    svg.append("text").attr("x", W - m.r + 6).attr("y", y(d[d.length - 1][k]) + 4).text(n).style("fill", col).style("font-weight", 600);
+  }
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).style("fill", "transparent")
+    .on("pointermove", (ev) => { const [px, py] = d3.pointer(ev); const r = d[d3.bisector((q) => q.t).center(d, x.invert(px))];
+      placeTip(tip, el, px, py, `<b>${d3.utcFormat("%m/%Y")(r.t)}</b> · BTC ${esc(r.g.toLowerCase())}<br>Ichimoku : ${sgn1(r.i)} pts cumulés<br>Multiplicateur : ${sgn1(r.m)} pts cumulés`); })
+    .on("pointerleave", () => tip.style("display", "none"));
+});
+dash.draw("dg-frais", (el) => {
+  if (!ok("dg_frais")) return failText(el, "dg_frais");
+  const d = rows("dg_frais"); const yrs = d.map((r) => r.annee);
+  const g = groupedBars(el, yrs, [["Frais", "var(--cds-chart-muted)"]], (y) => num((d.find((r) => r.annee === y) || {}).frais_pct), {label: "Frais en pourcentage du capital par année", h: 240, unit: " %", fmt: (v) => f0(v) + " %"});
+  for (const r of d) g.svg.append("text").attr("x", g.x0(r.annee) + g.x0.bandwidth() / 2).attr("y", g.y(num(r.frais_pct)) - 4).style("text-anchor", "middle").text("×" + f0(num(r.rotation)));
+});
+dash.draw("dg-stops", (tb) => {
+  tb.innerHTML = "";
+  for (const r of rows("dg_stops").slice().reverse()) { const tr = d3.select(tb).append("tr"); tr.append("td").text(r.date); tr.append("td").text(r.actif); tr.append("td").text(r.position);
+    tr.append("td").text(sgn1(num(r.si_garde_10j_pct))); tr.append("td").attr("class", r.verdict === "Stop utile" ? "up" : "dn").text(r.verdict); }
+});
+dash.draw("dg-reculs", (tb) => {
+  tb.innerHTML = "";
+  for (const r of rows("dg_reculs")) { const tr = d3.select(tb).append("tr"); for (const k of ["sommet", "creux", "retour"]) tr.append("td").text(r[k]);
+    tr.append("td").attr("class", "dn").text(f1(num(r.profondeur_pct))); tr.append("td").text(f0(num(r.duree_jours))); tr.append("td").text(sgn1(num(r.btc_pendant_pct))); tr.append("td").text(r.regime); }
+});
+dash.draw("dg-corr", (el) => {
+  if (!ok("dg_corr")) return failText(el, "dg_corr");
+  const d = rows("dg_corr");
+  groupedBars(el, ["Haussier", "Sans tendance", "Baissier"], [[P1, PCOL()[P1]], [P2, PCOL()[P2]]], (c, g) => { const r = d.find((q) => q.regime === c && q.periode === g); return r ? num(r.correlation) : NaN; },
+    {label: "Corrélation quotidienne avec BTC selon le régime de marché", h: 230, fmt: (v) => L.format(".1f")(v)});
+});
+dash.draw("dg-lien", (tb) => {
+  tb.innerHTML = ""; const r = rows("dg_lien").find((q) => q.periode === S.dgp); if (!r) return;
+  const t0 = d3.select(tb);
+  const L2 = [["Corrélation quotidienne", L.format(".2f")(num(r.correlation))], ["Part des hausses de BTC captée (jours de hausse)", f0(num(r.capte_hausses_pct)) + " %"],
+    ["Part des baisses de BTC subie (jours de baisse)", f0(num(r.subit_baisses_pct)) + " %"], ["Volatilité du bot / de BTC", f0(num(r.vol_bot_pct)) + " % / " + f0(num(r.vol_btc_pct)) + " %"],
+    ["Rendement annuel bot / BTC", sgn1(num(r.rend_an_bot_pct)) + " % / " + sgn1(num(r.rend_an_btc_pct)) + " %"], ["Pire recul bot / BTC", f1(num(r.perte_max_bot_pct)) + " % / " + f1(num(r.perte_max_btc_pct)) + " %"]];
+  for (const [k, v] of L2) { const tr = t0.append("tr"); tr.append("td").text(k); tr.append("td").text(v); }
+});
+window.DT = {f0, f1, f2, f3, sgn1, sgn2, C, num, ok, rows, clsPN, parseDay, fmtDay, svgIn, placeTip, failText, esc, heatGrid, fill, mcFan, mcRecul};   /* outils partagés avec le script ETF */
+/* bandes Monte-Carlo du suivi réel (research/119_bandes_mc_suivi.py, calculées une fois) */
+const MC_DEBUT = parseDay("2026-12-14");
+function mcData(mcId, capId, col) {
+  const b = rows(mcId).map((r) => ({j: +r.jour, p5: num(r.p5), p25: num(r.p25), p50: num(r.p50), p75: num(r.p75), p95: num(r.p95), dd50: num(r.dd50), dd5: num(r.dd5), dd1: num(r.dd1)}));
+  const c = rows(capId).map((r) => ({t: parseDay(r.date), v: num(r[col])})).filter((r) => isFinite(r.v) && r.t >= MC_DEBUT);
+  let pk = -Infinity;
+  const real = c.length ? c.map((r) => { const v = r.v / c[0].v * 100; pk = Math.max(pk, v); return {j: Math.round((r.t - MC_DEBUT) / 864e5), t: r.t, v, dd: (v / pk - 1) * 100}; }) : [];
+  const ecoule = real.length ? real[real.length - 1].j : 0;
+  const hz = Math.min(b.length - 1, Math.max(90, ecoule * 2));
+  return {b: b.filter((r) => r.j <= hz), real, hz};
+}
+function mcAxes(svg, x, y, m, W, H, yfmt) {
+  svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat("")).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(yfmt)).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 4 : 7).tickFormat((j) => fmtDayShort(d3.utcDay.offset(MC_DEBUT, j)) + (j >= 365 ? "/" + d3.utcFormat("%y")(d3.utcDay.offset(MC_DEBUT, j)) : "")));
+}
+function mcFan(el, mcId, capId, col, label) {
+  if (!ok(mcId)) return failText(el, mcId);
+  if (!ok(capId)) return failText(el, capId);
+  const {b, real} = mcData(mcId, capId, col); if (!b.length) return failText(el, mcId);
+  const {svg, tip, W, H} = svgIn(el, 300);
+  svg.attr("aria-label", "Capital réel de " + label + " depuis le 14/12/2026 face aux bandes Monte-Carlo 2023–2026");
+  const m = {t: 12, r: W < 520 ? 56 : 92, b: 24, l: 46};
+  const x = d3.scaleLinear().domain([0, b[b.length - 1].j]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([Math.min(d3.min(b, (r) => r.p5), d3.min(real, (r) => r.v) || 100), Math.max(d3.max(b, (r) => r.p95), d3.max(real, (r) => r.v) || 100)]).nice().range([H - m.b, m.t]);
+  mcAxes(svg, x, y, m, W, H, (v) => f0(v));
+  const area = (lo, hi) => d3.area().x((r) => x(r.j)).y0((r) => y(r[lo])).y1((r) => y(r[hi]));
+  svg.append("path").datum(b).attr("d", area("p5", "p95")).style("fill", `color-mix(in srgb, ${C()[0]} 14%, transparent)`);
+  svg.append("path").datum(b).attr("d", area("p25", "p75")).style("fill", `color-mix(in srgb, ${C()[0]} 30%, transparent)`);
+  svg.append("path").datum(b).attr("d", d3.line().x((r) => x(r.j)).y((r) => y(r.p50))).style("fill", "none").style("stroke", "var(--cds-chart-muted)").style("stroke-width", 1.4).style("stroke-dasharray", "2 3");
+  svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(100)).attr("y2", y(100)).style("stroke", "var(--cds-chart-reference)").style("stroke-dasharray", "3 3");
+  if (real.length) {
+    svg.append("path").datum(real).attr("d", d3.line().x((r) => x(r.j)).y((r) => y(r.v))).style("fill", "none").style("stroke", C()[1]).style("stroke-width", 2.4);
+    const lr = real[real.length - 1];
+    svg.append("circle").attr("cx", x(lr.j)).attr("cy", y(lr.v)).attr("r", 4).style("fill", C()[1]);
+  }
+  const lb = b[b.length - 1];
+  [["95 %", lb.p95], ["Médiane", lb.p50], ["5 %", lb.p5]].forEach(([t, v]) => svg.append("text").attr("x", W - m.r + 6).attr("y", y(v) + 4).text(t).style("fill", "var(--cds-chart-muted)"));
+  svg.append("text").attr("x", m.l + 6).attr("y", m.t + 12).text(real.length ? "Réel" : "Suivi réel : pas encore de donnée").style("fill", C()[1]).style("font-weight", 600);
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).style("fill", "transparent")
+    .on("pointermove", (ev) => { const [px, py] = d3.pointer(ev); const j = Math.max(0, Math.min(lb.j, Math.round(x.invert(px)))); const r = b.find((q) => q.j === j); const q = real.find((z) => z.j === j);
+      placeTip(tip, el, px, py, `<b>${fmtDay(d3.utcDay.offset(MC_DEBUT, j))}</b> (jour ${j})<br>${q ? "Réel : " + f1(q.v) + "<br>" : ""}Futurs simulés : 5 % ${f1(r.p5)} · médiane ${f1(r.p50)} · 95 % ${f1(r.p95)}`); })
+    .on("pointerleave", () => tip.style("display", "none"));
+}
+function mcRecul(el, mcId, capId, col) {
+  if (!ok(mcId) || !ok(capId)) return failText(el, ok(mcId) ? capId : mcId);
+  const {b, real} = mcData(mcId, capId, col); if (!b.length) return failText(el, mcId);
+  const {svg, tip, W, H} = svgIn(el, 150);
+  svg.attr("aria-label", "Recul réel depuis le sommet face aux reculs simulés");
+  const m = {t: 8, r: W < 520 ? 56 : 92, b: 22, l: 46};
+  const x = d3.scaleLinear().domain([0, b[b.length - 1].j]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([Math.min(d3.min(b, (r) => r.dd1), d3.min(real, (r) => r.dd) || 0), 0]).nice().range([H - m.b, m.t]);
+  mcAxes(svg, x, y, m, W, H, (v) => f0(v) + " %");
+  const ln = (k) => d3.line().x((r) => x(r.j)).y((r) => y(r[k]));
+  svg.append("path").datum(b).attr("d", ln("dd1")).style("fill", "none").style("stroke", C()[0]).style("stroke-width", 1.4).style("stroke-dasharray", "8 4");
+  svg.append("path").datum(b).attr("d", ln("dd5")).style("fill", "none").style("stroke", C()[0]).style("stroke-width", 1.4);
+  svg.append("path").datum(b).attr("d", ln("dd50")).style("fill", "none").style("stroke", "var(--cds-chart-muted)").style("stroke-width", 1.4).style("stroke-dasharray", "2 3");
+  if (real.length) svg.append("path").datum(real).attr("d", d3.line().x((r) => x(r.j)).y((r) => y(r.dd))).style("fill", "none").style("stroke", C()[1]).style("stroke-width", 2.2);
+  const lb = b[b.length - 1];
+  [["Médiane", lb.dd50], ["5 %", lb.dd5], ["1 %", lb.dd1]].forEach(([t, v]) => svg.append("text").attr("x", W - m.r + 6).attr("y", y(v) + 4).text(t).style("fill", t === "Médiane" ? "var(--cds-chart-muted)" : C()[0]));
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).style("fill", "transparent")
+    .on("pointermove", (ev) => { const [px, py] = d3.pointer(ev); const j = Math.max(0, Math.min(lb.j, Math.round(x.invert(px)))); const r = b.find((q) => q.j === j); const q = real.find((z) => z.j === j);
+      placeTip(tip, el, px, py, `<b>${fmtDay(d3.utcDay.offset(MC_DEBUT, j))}</b><br>${q ? "Réel : " + f1(q.dd) + " %<br>" : ""}Simulés : médiane ${f1(r.dd50)} % · 5 % ${f1(r.dd5)} % · 1 % ${f1(r.dd1)} %`); })
+    .on("pointerleave", () => tip.style("display", "none"));
+}
+dash.draw("mc-c", (el) => mcFan(el, "dg_mc_crypto", "capital", "v51", "la crypto v5.1"));
+dash.draw("mc-c-dd", (el) => mcRecul(el, "dg_mc_crypto", "capital", "v51"));
+
+/* mélange 60/40 virtuel (scripts/paper_melange.py) */
+const mxMeta = (f) => { const r = rows("melange_meta")[0]; return r ? num(r[f]) : NaN; };
+dash.draw("mx-date", (el) => { const r = rows("melange_meta")[0]; el.textContent = r ? fmtDay(parseDay(r.derniere_date)) : "—"; });
+dash.draw("mx-cap", (el) => { const v = mxMeta("capital_suivi"); el.textContent = isFinite(v) ? f0(v) : "—"; });
+dash.draw("mx-poids", (el) => { const v = mxMeta("poids_crypto_pct"); el.textContent = isFinite(v) ? f1(v) : "—"; });
+dash.draw("mx-tot", (el) => { const r = rows("melange_stats").find((q) => q.periode.startsWith("Suivi")); const v = r ? num(r.rendement_total_pct) : NaN; fill(el, isFinite(v) ? sgn2(v) : "—", clsPN(v)); });
+dash.draw("mx-stats", (tb) => {
+  tb.innerHTML = "";
+  const t = (v, f) => (isFinite(v) ? f(v) : "–");
+  for (const r of rows("melange_stats")) {
+    const tr = d3.select(tb).append("tr");
+    tr.append("td").text(r.periode); tr.append("td").text(t(num(r.rendement_an_pct), f1)); tr.append("td").text(t(num(r.rendement_total_pct), sgn1));
+    tr.append("td").text(t(num(r.vol_pct), f1)); tr.append("td").text(t(num(r.sharpe), f2)); tr.append("td").text(t(num(r.pire_recul_pct), f1));
+    tr.append("td").text(t(num(r.reequilibrages), f0)); tr.append("td").text(t(num(r.frais_usd), f0));
+  }
+});
+dash.draw("mx-reeq", (tb) => {
+  tb.innerHTML = "";
+  for (const r of rows("melange_reequilibrages").slice(0, 20)) {
+    const tr = d3.select(tb).append("tr");
+    tr.append("td").text(r.portefeuille === "suivi" ? "Suivi réel" : "Rejeu"); tr.append("td").text(r.date_decision ? fmtDay(parseDay(r.date_decision)) : "–");
+    tr.append("td").text(r.date_execution ? fmtDay(parseDay(r.date_execution)) : "en cours"); tr.append("td").text(r.sens);
+    tr.append("td").text(f1(num(r.poids_crypto_avant_pct))); tr.append("td").text(f0(num(r.montant_usd))); tr.append("td").text(isFinite(num(r.frais_usd)) ? f0(num(r.frais_usd)) : "–");
+  }
+});
+dash.draw("mx-equity", (el) => {
+  if (!ok("melange_capital")) return failText(el, "melange_capital");
+  const d = rows("melange_capital").map((r) => ({t: parseDay(r.date), m: num(r.melange), e: num(r.etf_seul), c: num(r.crypto_seule)})).filter((r) => isFinite(r.m));
+  if (!d.length) return failText(el, "melange_capital");
+  const {svg, tip, W, H} = svgIn(el, 320);
+  svg.attr("aria-label", "Capital du mélange 60/40 et de chaque jambe seule depuis 2018, échelle logarithmique");
+  const series = [["m", "Mélange", C()[0], 2.4], ["e", "ETF A ×1,5 seul", C()[1], 1.4], ["c", "Crypto v5.1 seule", "var(--cds-chart-muted)", 1.4]];
+  const m = {t: 12, r: W < 520 ? 84 : 120, b: 24, l: 52};
+  const x = d3.scaleUtc().domain(d3.extent(d, (r) => r.t)).range([m.l, W - m.r]);
+  const vals = d.flatMap((r) => [r.m, r.e, r.c]).filter((v) => isFinite(v) && v > 0);
+  const y = d3.scaleLog().domain([d3.min(vals) * 0.9, d3.max(vals) * 1.1]).range([H - m.b, m.t]);
+  const lt = [5e4, 1e5, 2e5, 5e5, 1e6, 2e6, 5e6, 1e7, 2e7].filter((v) => v >= y.domain()[0] && v <= y.domain()[1]);
+  svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(lt).tickSize(-(W - m.l - m.r)).tickFormat("")).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(lt).tickFormat((v) => v >= 1e6 ? f0(v / 1e6) + " M" : f0(v / 1000) + " k")).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 4 : 9).tickFormat(d3.utcFormat("%Y")));
+  const x23 = x(parseDay("2023-01-01"));
+  svg.append("line").attr("x1", x23).attr("x2", x23).attr("y1", m.t).attr("y2", H - m.b).style("stroke", "var(--cds-chart-reference)").style("stroke-dasharray", "4 3");
+  svg.append("text").attr("x", x23 + 4).attr("y", m.t + 10).text("hors construction →");
+  const lastY = [];
+  for (const [k, name, col, sw] of series.slice().reverse()) {
+    const dd = d.filter((r) => isFinite(r[k]) && r[k] > 0);
+    svg.append("path").datum(dd).attr("d", d3.line().x((r) => x(r.t)).y((r) => y(r[k]))).style("fill", "none").style("stroke", col).style("stroke-width", sw);
+    const lr = dd[dd.length - 1]; if (!lr) continue;
+    let ly = y(lr[k]); for (const p of lastY) if (Math.abs(p - ly) < 14) ly = p + (ly >= p ? 14 : -14); lastY.push(ly);
+    svg.append("text").attr("x", W - m.r + 6).attr("y", ly + 4).text(W < 520 ? name.replace(" seul", "").replace(" seule", "") : name).style("fill", col).style("font-weight", 600);
+  }
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).style("fill", "transparent")
+    .on("pointermove", (ev) => { const [px, py] = d3.pointer(ev); const r = d[d3.bisector((q) => q.t).center(d, x.invert(px))];
+      placeTip(tip, el, px, py, `<b>${fmtDay(r.t)}</b><br>` + series.map(([k, n]) => `${esc(n)} : ${f0(r[k])} USD`).join("<br>")); })
+    .on("pointerleave", () => tip.style("display", "none"));
+});
+dash.draw("mx-poidschart", (el) => {
+  if (!ok("melange_capital")) return failText(el, "melange_capital");
+  const d = rows("melange_capital").map((r) => ({t: parseDay(r.date), w: num(r.poids_crypto_pct)})).filter((r) => isFinite(r.w));
+  if (!d.length) return failText(el, "melange_capital");
+  const re = rows("melange_reequilibrages").filter((r) => r.portefeuille === "historique").map((r) => ({t: parseDay(r.date_decision), w: num(r.poids_crypto_avant_pct), s: r.sens}));
+  const {svg, tip, W, H} = svgIn(el, 170);
+  svg.attr("aria-label", "Part de la crypto dans le mélange, avec la bande 35–45 % et les rééquilibrages");
+  const m = {t: 8, r: W < 520 ? 84 : 120, b: 22, l: 52};
+  const x = d3.scaleUtc().domain(d3.extent(d, (r) => r.t)).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([Math.min(30, d3.min(d, (r) => r.w)), Math.max(50, d3.max(d, (r) => r.w))]).nice().range([H - m.b, m.t]);
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat((v) => f0(v) + " %")).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 4 : 9).tickFormat(d3.utcFormat("%Y")));
+  svg.append("rect").attr("x", m.l).attr("width", W - m.l - m.r).attr("y", y(45)).attr("height", y(35) - y(45)).style("fill", `color-mix(in srgb, ${C()[0]} 10%, transparent)`);
+  for (const v of [35, 45]) svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(v)).attr("y2", y(v)).style("stroke", "var(--cds-chart-reference)").style("stroke-dasharray", "6 4");
+  svg.append("text").attr("x", W - m.r + 6).attr("y", y(45) + 4).text("45 %"); svg.append("text").attr("x", W - m.r + 6).attr("y", y(35) + 4).text("35 %");
+  svg.append("path").datum(d).attr("d", d3.line().x((r) => x(r.t)).y((r) => y(r.w))).style("fill", "none").style("stroke", C()[0]).style("stroke-width", 1.4);
+  svg.append("g").selectAll("circle").data(re.filter((r) => r.t && isFinite(r.w))).join("circle").attr("cx", (r) => x(r.t)).attr("cy", (r) => y(r.w)).attr("r", 3.5).style("fill", C()[1]);
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).style("fill", "transparent")
+    .on("pointermove", (ev) => { const [px, py] = d3.pointer(ev); const r = d[d3.bisector((q) => q.t).center(d, x.invert(px))];
+      const q = re.find((z) => z.t && Math.abs(z.t - r.t) < 864e5 * 1.5);
+      placeTip(tip, el, px, py, `<b>${fmtDay(r.t)}</b><br>Crypto : ${f1(r.w)} %` + (q ? `<br>Rééquilibrage : ${esc(q.s)}` : "")); })
+    .on("pointerleave", () => tip.style("display", "none"));
+});
+dash.draw("mc-m", (el) => mcFan(el, "dg_mc_melange", "melange_suivi", "melange", "le mélange"));
+dash.draw("mc-m-dd", (el) => mcRecul(el, "dg_mc_melange", "melange_suivi", "melange"));
+}
+</script>
+
+<script>
+{
+/* ===== Marchés (Crypto / ETF), onglets ETF, Architecture, ETF et diagnostic ETF ===== */
+const T = window.DT;
+const {f0, f1, f2, f3, sgn1, sgn2, C, num, ok, rows, clsPN, parseDay, fmtDay, svgIn, placeTip, failText, esc, heatGrid, fill} = T;
+const E = {ver: "A", range: 0, sig: "SPY", mois: "A", pos: "A", dgp: "2021–2026 (hors construction)", mot: "A", v2: true};   /* état neuf à chaque chargement */
+const EP1 = "2002–2020 (construction)", EP2 = "2021–2026 (hors construction)";
+const KEYS = ["capital", "mensuel", "stats", "decisions", "ordres", "signaux", "meta", "exposition"];
+dash.loader("etf_capital", {description: "Table « capital » du fichier du jour.", fn: ({answer}) => answer.capital});
+dash.loader("etf_mensuel", {description: "Table « mensuel » du fichier du jour.", fn: ({answer}) => answer.mensuel});
+dash.loader("etf_stats", {description: "Table « stats » du fichier du jour.", fn: ({answer}) => answer.stats});
+dash.loader("etf_decisions", {description: "Table « decisions » du fichier du jour.", fn: ({answer}) => answer.decisions});
+dash.loader("etf_ordres", {description: "Table « ordres » du fichier du jour (300 derniers par version).", fn: ({answer}) => answer.ordres});
+dash.loader("etf_signaux", {description: "Table « signaux » du fichier du jour (200 derniers jours).", fn: ({answer}) => answer.signaux});
+dash.loader("etf_meta", {description: "Table « meta » du fichier du jour.", fn: ({answer}) => answer.meta});
+dash.loader("etf_exposition", {description: "Table « exposition » du fichier du jour.", fn: ({answer}) => answer.exposition});
+dash.loader("dge_chiffres", {description: "Table « dge_chiffres » du fichier de diagnostic.", fn: ({answer}) => answer.dge_chiffres});
+dash.loader("dge_capital", {description: "Table « dge_capital » du fichier de diagnostic.", fn: ({answer}) => answer.dge_capital});
+dash.loader("dge_regimes", {description: "Table « dge_regimes » du fichier de diagnostic.", fn: ({answer}) => answer.dge_regimes});
+dash.loader("dge_moteurs", {description: "Table « dge_moteurs » du fichier de diagnostic.", fn: ({answer}) => answer.dge_moteurs});
+dash.loader("dge_moteurs_annees", {description: "Table « dge_moteurs_annees » du fichier de diagnostic.", fn: ({answer}) => answer.dge_moteurs_annees});
+dash.loader("dge_panique_signal", {description: "Table « dge_panique_signal » du fichier de diagnostic.", fn: ({answer}) => answer.dge_panique_signal});
+dash.loader("dge_crises", {description: "Table « dge_crises » du fichier de diagnostic.", fn: ({answer}) => answer.dge_crises});
+dash.loader("dge_annees", {description: "Table « dge_annees » du fichier de diagnostic.", fn: ({answer}) => answer.dge_annees});
+dash.loader("dge_actifs", {description: "Table « dge_actifs » du fichier de diagnostic.", fn: ({answer}) => answer.dge_actifs});
+dash.loader("dge_reculs", {description: "Table « dge_reculs » du fichier de diagnostic.", fn: ({answer}) => answer.dge_reculs});
+dash.loader("dge_campagnes", {description: "Table « dge_campagnes » du fichier de diagnostic.", fn: ({answer}) => answer.dge_campagnes});
+for (const [k, d] of [["dge_d7_comparaison", "A et C avec et sans Double 7"], ["dge_d7_regimes", "apport du Double 7 selon la tendance de SPY"], ["dge_d7_episodes", "épisodes sans tendance et crises, avec et sans Double 7"],
+  ["dge_d7_predictif", "pouvoir prédictif du signal Double 7"], ["dge_d7_trades", "résumé des trades du Double 7"], ["dge_d7_derniers", "40 derniers trades du Double 7"]])
+  dash.loader(k, {description: `Table « ${k} » du fichier de diagnostic : ${d}.`, fn: ({answer}) => answer[k]});
+dash.loader("parametres", {description: "Table « parametres » du fichier d'architecture.", fn: ({answer}) => answer.parametres});
+dash.calc("etf_spy_total", {inputs: ["etf_capital"], title: "SPY acheté et gardé, depuis le 1er janvier 2017 (%)",
+  description: "Dernière valeur des 100 000 USD investis en SPY le 1er janvier 2017, rapportée au capital de départ.",
+  fn: (etf_capital) => { const v = etf_capital.filter((r) => r.spy !== null && r.spy !== "").map((r) => +r.spy); return v.length ? +(((v[v.length - 1] / 100000) - 1) * 100).toFixed(2) : null; }});
+
+/* --- sélecteur de marché et onglets ETF : écoute et ne règle que hidden / aria-* --- */
+const mkts = document.querySelectorAll("[data-mkt]");
+function openMarket(m) {
+  mkts.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mkt === m)));
+  document.querySelectorAll(".dt-market").forEach((d) => { d.hidden = d.id !== "m-" + m; });
+}
+const etabs = document.querySelectorAll("#onglets-etf .dt-tab");
+function openEtab(id) {
+  etabs.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.esec === id)));
+  document.querySelectorAll("#m-etf > section").forEach((s) => { s.hidden = s.id !== id; });
+}
+mkts.forEach((b) => b.addEventListener("click", () => { openMarket(b.dataset.mkt); dash.setLink(b.dataset.mkt === "etf" ? "etf-aujourdhui" : b.dataset.mkt === "melange" ? "m-melange" : "aujourdhui"); }));
+etabs.forEach((b) => b.addEventListener("click", () => { openEtab(b.dataset.esec); dash.setLink(b.dataset.esec); }));
+const hh = (location.hash || "").slice(1);
+if (hh === "m-melange" || hh.startsWith("mx-") || hh === "graph-mc-melange" || hh === "carte-mx-stats" || hh === "graph-mx-capital" || hh === "table-mx-reeq") openMarket("melange");
+if (hh.startsWith("etf")) { openMarket("etf"); if (["etf-aujourdhui", "etf-performance", "etf-ordres", "etf-diagnostic", "etf-architecture"].includes(hh)) openEtab(hh); }
+document.querySelectorAll("#btn-ev2").forEach((b) => b.addEventListener("click", () => { E.v2 = !E.v2; b.setAttribute("aria-pressed", String(E.v2)); dash.draw("e-equity"); }));
+document.querySelectorAll("[data-ever]").forEach((b) => b.addEventListener("click", () => {
+  E.ver = b.dataset.ever; document.querySelectorAll("[data-ever]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); dash.draw("e-cartes"); }));
+document.querySelectorAll("[data-erg]").forEach((b) => b.addEventListener("click", () => {
+  E.range = +b.dataset.erg; document.querySelectorAll("[data-erg]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); dash.draw("e-equity"); dash.draw("e-dd"); }));
+const onSel = (id, fn) => document.querySelectorAll(id).forEach((s) => s.addEventListener("change", () => fn(s.value)));
+onSel("#e-sig-actif", (v) => { E.sig = v; dash.draw("e-sigchart"); });
+onSel("#e-mois-version", (v) => { E.mois = v; dash.draw("e-heat"); });
+onSel("#e-pos-version", (v) => { E.pos = v; dash.draw("e-postab"); dash.draw("e-ordtab"); });
+onSel("#eg-periode", (v) => { E.dgp = v; ["eg-regimes", "eg-panique", "eg-camp", "eg-actifs", "eg-d7reg", "eg-d7pred"].forEach((n) => dash.draw(n)); });
+onSel("#eg-mot-version", (v) => { E.mot = v; dash.draw("eg-moteurs"); });
+
+/* --- en-tête ETF --- */
+const estat = (code, f) => { const r = rows("etf_stats").find((x) => x.code === code); return r ? num(r[f]) : NaN; };
+dash.draw("e-date", (el) => { const r = rows("etf_meta")[0]; el.textContent = r ? fmtDay(parseDay(r.derniere_seance)) : "—"; });
+for (const [k, c, f, fmt] of [["e-capA", "A", "capital", f0], ["e-capC", "A1", "capital", f0], ["e-totA", "A", "rendement_total_pct", sgn2], ["e-totC", "A1", "rendement_total_pct", sgn2],
+  ["ek-cap", "A", "capital", f0], ["ek-cap2", "A1", "capital", f0], ["ek-sh", "A", "sharpe", f2], ["ek-sh2", "A1", "sharpe", f2]]) {
+  dash.draw(k, (el) => { const v = estat(c, f); el.textContent = isFinite(v) ? fmt(v) : "—"; });
+}
+for (const [k, c, f] of [["ek-jour", "A", "jour_pct"], ["ek-jour2", "A1", "jour_pct"], ["ek-mois", "A", "mois_pct"], ["ek-mois2", "A1", "mois_pct"], ["ek-cagr", "A", "cagr_pct"], ["ek-cagr2", "A1", "cagr_pct"], ["ek-dd", "A", "perte_actuelle_pct"], ["ek-ddmax", "A", "perte_max_pct"]]) {
+  dash.draw(k, (el) => { const v = estat(c, f); fill(el, isFinite(v) ? (f.startsWith("perte") ? f2(v) : sgn2(v)) : "—", f.startsWith("perte") ? (v < -10 ? "dn" : "") : clsPN(v)); });
+}
+dash.draw("e-spy", (el) => { const g = dash.data("etf_spy_total"); el.textContent = g.status === "ok" && g.data !== null ? sgn2(g.data) : "—"; });
+
+/* --- cartes ETF --- */
+dash.draw("e-cartes", (el) => {
+  if (!ok("etf_decisions")) return failText(el, "etf_decisions");
+  const ds = rows("etf_decisions").filter((r) => r.code === E.ver);
+  const capV = estat(E.ver, "capital");
+  el.innerHTML = "";
+  for (const r of ds) {
+    const w = num(r.poids_actuel), tgt = num(r.poids_cible), pos = num(r.position_usd), ord = num(r.ordre_usd), px = num(r.prix), z = num(r.z_panique);
+    const wt = num(r.poids_tendance), wpn = num(r.poids_panique), wd7 = num(r.poids_double7);
+    const dir = w > 0.001 ? ["Acheteur", "l"] : ["Neutre", "n"];
+    const key = `code=${encodeURIComponent(r.code)}&actif=${encodeURIComponent(r.actif)}`;
+    const mk = (s, field) => s.attr("data-source", "etf_decisions").attr("data-field", field).attr("data-where", key);
+    const card = d3.select(el).append("div").attr("class", "dt-card dt-asset").attr("id", "carte-etf-" + r.actif);
+    const hd = card.append("div").attr("class", "dt-ahead");
+    const l = hd.append("div"); l.append("span").attr("class", "dt-aname").text(r.actif + " ");
+    mk(l.append("span").attr("class", "dt-aprice"), "prix").text(f2(px) + " $");
+    l.append("div").attr("class", "dt-anote").text(r.nom);
+    hd.append("span").attr("class", "dt-badge " + dir[1]).text(dir[0]);
+    const kv = card.append("div").attr("class", "dt-kvrow");
+    const a = kv.append("div"); a.append("span").text("Position actuelle");
+    mk(a.append("b"), "position_usd").text(f0(pos) + " $"); a.append("em").text(f1(w * 100) + " % du capital");
+    const b = kv.append("div"); b.append("span").text("Cible du jour");
+    b.append("b").text(isFinite(capV) ? f0(tgt * capV) + " $" : f1(tgt * 100) + " %"); b.append("em").text(f1(tgt * 100) + " % du capital");
+    const c = kv.append("div"); c.append("span").text("Sur 5 séances");
+    mk(c.append("b"), "var_5j_pct").attr("class", clsPN(num(r.var_5j_pct))).text(sgn1(num(r.var_5j_pct)) + " %"); c.append("em").text("variation du prix");
+    const qty = (u) => (isFinite(px) && px > 0 ? f0(Math.abs(u) / px) : "—");
+    const act = card.append("div").attr("class", "dt-act " + (isFinite(ord) && Math.abs(ord) >= 1 ? (ord < 0 ? "s" : "l") : dir[1]));
+    act.append("span").attr("class", "t").text("Décision du jour");
+    const line = act.append("span");
+    if (isFinite(ord) && Math.abs(ord) >= 1) {
+      line.append("b").text(`${ord > 0 ? "Acheter" : "Vendre"} ${f0(Math.abs(ord))} $ de ${r.actif}`);
+      line.append("span").text(` (environ ${qty(ord)} parts) à l'ouverture de la prochaine séance, prix de référence ${f2(px)} $. Position après l'ordre : ${f1(Math.max(0, tgt) * 100)} % du capital.`);
+    } else if (w > 0.001) {
+      line.append("b").text(`Garder ${r.actif}`);
+      line.append("span").text(` : ${f1(w * 100)} % du capital, soit ${f0(pos)} $ (environ ${qty(pos)} parts à ${f2(px)} $). Aucun ordre : l'écart avec la cible (${f1(tgt * 100)} %) reste dans la zone de tolérance.`);
+    } else {
+      line.append("b").text(`Rester sans position sur ${r.actif}`);
+      line.append("span").text(tgt > 0.001 ? ` : cible ${f1(tgt * 100)} %, l'écart reste dans la zone de tolérance.` : " : ni tendance haussière, ni panique à racheter, ni signal Double 7.");
+    }
+    const why = card.append("div").attr("class", "dt-why");
+    why.append("div").attr("class", "dt-kl").text("Pourquoi");
+    const bar = (label, v, max, field, txt) => {
+      const row = why.append("div").attr("class", "dt-wl");
+      row.append("span").attr("class", "lab").text(label);
+      const bb = row.append("div").attr("class", "dt-bar"); bb.append("b");
+      const x = Math.max(-1, Math.min(1, (isFinite(v) ? v : 0) / max));
+      bb.append("i").style("left", x >= 0 ? "50%" : (50 + x * 50) + "%").style("width", Math.abs(x) * 50 + "%").style("background", x >= 0 ? "var(--up)" : "var(--dn)");
+      const vv = row.append("span").attr("class", "val").text(txt ?? (isFinite(v) ? sgn2(v) : "—"));
+      if (field) mk(vv, field);
+    };
+    bar("Tendance court", num(r.court), 2, "court"); bar("Tendance moyen", num(r.moyen), 2, "moyen"); bar("Tendance long", num(r.long), 2, "long");
+    bar("Signal tendance", num(r.tendance), 2, "tendance");
+    const yz = (v) => v === true || v === 1 || v === "true" || v === "True";
+    const rz = why.append("div").attr("class", "dt-wl wide");
+    rz.append("span").attr("class", "lab").text("Zones sans tendance (v3)");
+    mk(rz.append("span").attr("class", "val"), "coef_adx").text(yz(r.dans_nuage_hebdo) ? "dans le nuage Ichimoku hebdo : tendance coupée"
+      : num(r.traversee) > 0 ? "traversée du nuage hebdo vers le haut : tendance d'au moins 1, renforcée × 1,5"
+      : yz(r.range_adx) ? `range : ADX ${f1(num(r.adx))} < 20, tendance × ${f2(num(r.coef_adx))}`
+      : `aucune : hors du nuage hebdo, ADX ${f1(num(r.adx))}` + (isFinite(num(r.tendance_avant_regime)) && Math.abs(num(r.tendance_avant_regime) - num(r.tendance)) > 1e-9 ? ` (avant règles : ${sgn2(num(r.tendance_avant_regime))})` : ""));
+    bar("Panique (z)", z, 4, "z_panique", isFinite(z) ? L1(z) : "—");
+    const pv = why.append("div").attr("class", "dt-wl wide");
+    pv.append("span").attr("class", "lab").text("Moteur panique");
+    mk(pv.append("span").attr("class", "val"), "panique").text(num(r.panique) > 0 ? `achète : baisse de ${f1(Math.abs(z))} écarts-types sur 5 séances` : (isFinite(z) && z < 0 ? `inactif : baisse de ${f1(Math.abs(z))} écart-type, sous le seuil de 1` : "inactif : pas de baisse inhabituelle"));
+    const yes = (v) => v === true || v === 1 || v === "true" || v === "True";
+    const dv = why.append("div").attr("class", "dt-wl wide");
+    dv.append("span").attr("class", "lab").text("Double 7");
+    mk(dv.append("span").attr("class", "val"), "double7").text(num(r.double7) > 0 ? "en position : acheté sur un plus bas de 7 jours, revente au prochain plus haut de 7 jours"
+      : yes(r.coupure_krach) ? (num(r.d7_trade) > 0 ? "coupé : krach en cours (volatilité de SPY doublée), le trade reprendra au calme" : "coupé : krach en cours (volatilité de SPY doublée)")
+      : !yes(r.spy_au_dessus_200j) ? "inactif : SPY sous sa moyenne 200 jours"
+      : !yes(r.au_dessus_200j) ? `inactif : ${r.actif} sous sa moyenne 200 jours`
+      : yes(r.d7_bas7) ? "signal : plus bas de 7 jours" : "inactif : pas de plus bas de 7 jours");
+    const sp = why.append("div").attr("class", "dt-chips");
+    sp.append("span").attr("class", "dt-chip " + (wt > 0.001 ? "ok" : "no")).text("Cible tendance " + f1(wt * 100) + " %");
+    sp.append("span").attr("class", "dt-chip " + (wpn > 0.001 ? "ok" : "no")).text("Cible panique " + f1(wpn * 100) + " %");
+    sp.append("span").attr("class", "dt-chip " + (wd7 > 0.001 ? "ok" : "no")).text("Cible Double 7 " + f1((isFinite(wd7) ? wd7 : 0) * 100) + " %");
+  }
+  if (!ds.length) el.textContent = "Aucune décision pour cette version.";
+});
+function L1(v) { return (v > 0 ? "+" : "") + f2(v); }
+
+/* --- courbes génériques --- */
+function lines(el, d, series, o) {
+  const {svg, tip, W, H} = svgIn(el, o.H || 300);
+  svg.attr("aria-label", o.label || "");
+  const m = {t: 12, r: W < 520 ? 60 : 92, b: 24, l: 50};
+  const x = d3.scaleUtc().domain(d3.extent(d, (r) => r.t)).range([m.l, W - m.r]);
+  const vals = d.flatMap((r) => series.map(([k]) => r[k]).filter((v) => isFinite(v) && (!o.log || v > 0)));
+  const ext = d3.extent(o.ref !== undefined ? vals.concat([o.ref]) : vals);
+  const y = (o.log ? d3.scaleLog().domain([ext[0] * 0.97, ext[1] * 1.03]) : d3.scaleLinear().domain(ext).nice()).range([H - m.b, m.t]);   /* log : marges serrées, pas d'arrondi à la décade */
+  const ticks = o.log ? y.ticks(5).filter((v, i, a) => a.length <= 6 || i % Math.ceil(a.length / 6) === 0) : y.ticks(5);
+  svg.append("g").attr("class", "grid").selectAll("line").data(ticks).join("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y).attr("y2", y);
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(ticks).tickFormat(o.yfmt)).call((g) => g.select(".domain").remove());
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 520 ? 4 : 8).tickFormat(d3.utcFormat(o.xfmt || "%Y")));
+  if (o.ref !== undefined) svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(o.ref)).attr("y2", y(o.ref)).style("stroke", "var(--cds-chart-reference)").style("stroke-dasharray", "3 3");
+  if (o.vline) { const xv = x(o.vline); if (xv > m.l && xv < W - m.r) { svg.append("line").attr("x1", xv).attr("x2", xv).attr("y1", m.t).attr("y2", H - m.b).style("stroke", "var(--cds-chart-reference)").style("stroke-dasharray", "4 3"); svg.append("text").attr("x", xv + 4).attr("y", m.t + 10).text(o.vlab || ""); } }
+  const lastY = [];
+  for (const [k, name, col, sw, area] of series.slice().reverse()) {
+    const dd = d.filter((r) => isFinite(r[k]) && (!o.log || r[k] > 0));
+    if (area) svg.append("path").datum(dd).attr("d", d3.area().x((r) => x(r.t)).y0(y(0)).y1((r) => y(r[k]))).style("fill", `color-mix(in srgb, ${col} 28%, transparent)`);
+    svg.append("path").datum(dd).attr("d", d3.line().x((r) => x(r.t)).y((r) => y(r[k]))).style("fill", "none").style("stroke", col).style("stroke-width", sw);
+    const lr = dd[dd.length - 1]; if (!lr || o.nolab) continue;
+    let ly = y(lr[k]); for (const p of lastY) if (Math.abs(p - ly) < 14) ly = p + (ly >= p ? 14 : -14); lastY.push(ly);
+    svg.append("text").attr("x", W - m.r + 6).attr("y", ly + 4).text(name).style("fill", col).style("font-weight", 600);
+  }
+  if (o.nolab) { let lx = m.l + 4; for (const [, name, col] of series) { svg.append("rect").attr("x", lx).attr("y", m.t).attr("width", 10).attr("height", 10).style("fill", col); const t = svg.append("text").attr("x", lx + 14).attr("y", m.t + 9).text(name); lx += 26 + t.node().getComputedTextLength(); } }
+  const cross = svg.append("line").style("stroke", "var(--cds-chart-reference)").style("display", "none").attr("y1", m.t).attr("y2", H - m.b);
+  svg.append("rect").attr("x", m.l).attr("y", m.t).attr("width", W - m.l - m.r).attr("height", H - m.t - m.b).style("fill", "transparent")
+    .on("pointermove", (ev) => { const [px, py] = d3.pointer(ev); const r = d[d3.bisector((q) => q.t).center(d, x.invert(px))];
+      cross.style("display", null).attr("x1", x(r.t)).attr("x2", x(r.t));
+      placeTip(tip, el, px, py, `<b>${fmtDay(r.t)}</b><br>` + series.filter(([k]) => isFinite(r[k])).map(([k, n]) => `${esc(n)} : ${o.tip(r[k], k)}`).join("<br>")); })
+    .on("pointerleave", () => { cross.style("display", "none"); tip.style("display", "none"); });
+}
+
+/* --- graphique des signaux ETF --- */
+dash.draw("e-sigchart", (el) => {
+  if (!ok("etf_signaux")) return failText(el, "etf_signaux");
+  const d = rows("etf_signaux").filter((r) => r.actif === E.sig).map((r) => ({t: parseDay(r.date), px: num(r.prix), tr: num(r.tendance), z: num(r.z_panique), pn: num(r.panique), d7: num(r.double7), kr: num(r.krach)}));
+  if (!d.length) return failText(el, "etf_signaux");
+  const {svg, tip, W, H} = svgIn(el, 420);
+  svg.attr("aria-label", `Prix, signal de tendance et panique pour ${E.sig}`);
+  const m = {l: 8, r: 60}, P = [[22, 200], [226, 300], [326, 396]];
+  const x = d3.scaleUtc().domain(d3.extent(d, (r) => r.t)).range([m.l, W - m.r]);
+  const yP = d3.scaleLinear().domain(d3.extent(d, (r) => r.px)).nice().range([P[0][1], P[0][0]]);
+  const yT = d3.scaleLinear().domain([0, 2]).range([P[1][1], P[1][0]]);
+  const zmin = Math.min(-3, d3.min(d, (r) => r.z) || -3), zmax = Math.max(3, d3.max(d, (r) => r.z) || 3);
+  const yZ = d3.scaleLinear().domain([zmin, zmax]).range([P[2][1], P[2][0]]);
+  const ax = (sc, fmt, n) => svg.append("g").attr("class", "axis").attr("transform", `translate(${W - m.r},0)`).call(d3.axisRight(sc).ticks(n).tickFormat(fmt)).call((g) => g.select(".domain").remove());
+  ax(yP, f0, 4); ax(yT, (v) => v, 2); ax(yZ, (v) => v, 3);
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${P[2][1] + 2})`).call(d3.axisBottom(x).ticks(W < 520 ? 4 : 7).tickFormat(d3.utcFormat("%d %b")));
+  const cap = (txt, yy, col) => svg.append("text").attr("x", m.l).attr("y", yy).text(txt).style("fill", col).style("font-weight", 600).style("font-size", "12px");
+  cap("Prix " + E.sig, P[0][0] - 8, "var(--color-fg)"); cap("Signal de tendance", P[1][0] - 8, C()[0]); cap("Panique (z) — achat sous −1", P[2][0] - 8, "var(--dn)");
+  svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", yZ(-1)).attr("y2", yZ(-1)).style("stroke", "var(--dn)").style("stroke-dasharray", "3 3");
+  svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", yZ(0)).attr("y2", yZ(0)).style("stroke", "var(--cds-chart-reference)");
+  svg.append("path").datum(d.filter((r) => isFinite(r.px))).attr("d", d3.line().x((r) => x(r.t)).y((r) => yP(r.px))).style("fill", "none").style("stroke", "var(--color-fg)").style("stroke-width", 1.4);
+  svg.append("g").selectAll("rect").data(d.filter((r) => r.d7 > 0)).join("rect").attr("x", (r) => x(r.t) - 2).attr("y", P[0][1] + 2).attr("width", 4).attr("height", 5).style("fill", "var(--up)");
+  svg.append("g").selectAll("circle").data(d.filter((r) => r.pn > 0)).join("circle").attr("cx", (r) => x(r.t)).attr("cy", (r) => yP(r.px)).attr("r", 2.6).style("fill", "var(--dn)");
+  svg.append("path").datum(d.filter((r) => isFinite(r.tr))).attr("d", d3.area().x((r) => x(r.t)).y0(yT(0)).y1((r) => yT(r.tr)).curve(d3.curveStepAfter)).style("fill", `color-mix(in srgb, ${C()[0]} 40%, transparent)`);
+  svg.append("path").datum(d.filter((r) => isFinite(r.z))).attr("d", d3.line().x((r) => x(r.t)).y((r) => yZ(r.z))).style("fill", "none").style("stroke", "var(--dn)").style("stroke-width", 1.3);
+  const cross = svg.append("line").style("stroke", "var(--cds-chart-reference)").style("display", "none").attr("y1", P[0][0]).attr("y2", P[2][1]);
+  svg.append("rect").attr("x", m.l).attr("y", P[0][0]).attr("width", W - m.l - m.r).attr("height", P[2][1] - P[0][0]).style("fill", "transparent")
+    .on("pointermove", (ev) => { const [px, py] = d3.pointer(ev); const r = d[d3.bisector((q) => q.t).center(d, x.invert(px))];
+      cross.style("display", null).attr("x1", x(r.t)).attr("x2", x(r.t));
+      placeTip(tip, el, px, py, `<b>${fmtDay(r.t)}</b> · ${f2(r.px)} $<br>Signal de tendance ${f2(r.tr)}<br>Panique z ${f2(r.z)}${r.pn > 0 ? " · le moteur panique achète" : ""}${r.d7 > 0 ? "<br>Double 7 en position" : ""}${r.kr > 0 ? "<br>Coupure krach active" : ""}`); })
+    .on("pointerleave", () => { cross.style("display", "none"); tip.style("display", "none"); });
+  svg.append("text").attr("x", m.l + 90).attr("y", P[0][0] - 8).text(W < 520 ? "rouge : panique · vert : Double 7" : "points rouges : moteur panique · traits verts : Double 7 en position");
+});
+
+/* --- performance ETF --- */
+const exfmt = () => (E.range && E.range <= 91 ? "%d %b" : E.range && E.range <= 365 ? "%b %y" : "%Y");
+function ecap() {
+  const d = rows("etf_capital").map((r) => ({t: parseDay(r.date), a: num(r.A), c: num(r.A1), a2: num(r.A_v2), c2: NaN, s: num(r.spy), da: num(r.perte_A), dc: num(r.perte_A1)}));
+  if (!E.range || !d.length) return d;
+  const end = d[d.length - 1].t, start = d3.utcDay.offset(end, -E.range), sub = d.filter((r) => r.t >= start), b = sub[0];
+  return sub.map((r) => ({...r, a: r.a / b.a * 100000, c: r.c / b.c * 100000, a2: r.a2 / b.a2 * 100000, c2: r.c2 / b.c2 * 100000, s: r.s / b.s * 100000}));
+}
+dash.draw("e-equity", (el) => {
+  if (!ok("etf_capital")) return failText(el, "etf_capital");
+  const d = ecap(); if (!d.length) return failText(el, "etf_capital");
+  lines(el, d, [["c", "A sans levier", C()[1], 1.8], ["a", "A v3", C()[0], 2.4]].concat(E.v2 ? [["a2", "A v2", `color-mix(in srgb, ${C()[0]} 45%, transparent)`, 1.2]] : []).concat([["s", "SPY", "var(--cds-chart-muted)", 1.4]]),
+    {H: 320, log: !E.range || E.range > 365, ref: 100000, yfmt: (v) => (E.range && E.range <= 365 ? f1(v / 1000) : f0(v / 1000)) + " k", xfmt: exfmt(), vline: E.range ? null : parseDay("2021-01-01"), vlab: "hors construction →",
+     label: "Capital de la version A, de A sans levier (et de A v2 en clair pour comparaison) et de SPY, échelle logarithmique", tip: (v) => `${f0(v)} $ (${sgn1((v / 100000 - 1) * 100)} %)`});
+});
+dash.draw("e-dd", (el) => {
+  if (!ok("etf_capital")) return failText(el, "etf_capital");
+  const d = ecap(); if (!d.length) return failText(el, "etf_capital");
+  lines(el, d, [["dc", "A sans levier", C()[1], 1.2], ["da", "Version A", "var(--dn)", 1.2, true]],
+    {H: 140, ref: 0, yfmt: (v) => f0(v) + " %", xfmt: exfmt(), label: "Recul depuis le dernier sommet, version A et A sans levier", tip: (v) => f1(v) + " %"});
+});
+dash.draw("e-heat", (el) => {
+  if (!ok("etf_mensuel")) return failText(el, "etf_mensuel");
+  heatGrid(el, rows("etf_mensuel").map((r) => ({m: r.mois, v: num(r[E.mois]), src: "etf_mensuel", f: E.mois})).filter((r) => isFinite(r.v)), true);
+});
+dash.draw("e-stats", (tb) => {
+  tb.innerHTML = "";
+  for (const r of rows("etf_stats")) {
+    const tr = d3.select(tb).append("tr");
+    tr.append("td").text({A: "A (v3)", A1: "A sans levier", A_v2: "A v2"}[r.code] || r.code); tr.append("td").text(f0(num(r.capital))); tr.append("td").text(sgn2(num(r.cagr_pct))); tr.append("td").text(f1(num(r.vol_pct)));
+    tr.append("td").text(f2(num(r.sharpe))); tr.append("td").text(f1(num(r.perte_max_pct))); tr.append("td").text(f0(num(r.frais_usd))); tr.append("td").text(f0(num(r.marge_usd)));
+  }
+});
+
+/* --- positions et ordres ETF --- */
+dash.draw("e-expo", (el) => {
+  if (!ok("etf_exposition")) return failText(el, "etf_exposition");
+  const d = rows("etf_exposition").map((r) => ({t: parseDay(r.date), a: num(r.A), c: num(r.A1)}));
+  if (!d.length) return failText(el, "etf_exposition");
+  lines(el, d, [["c", "A sans levier", C()[1], 1.2], ["a", "Version A", C()[0], 1.6]], {H: 260, ref: 100, yfmt: (v) => f0(v) + " %", label: "Exposition totale de la version A et de A sans levier", tip: (v) => f0(v) + " %"});
+});
+dash.draw("e-postab", (tb) => {
+  tb.innerHTML = "";
+  for (const r of rows("etf_decisions").filter((q) => q.code === E.pos)) {
+    const tr = d3.select(tb).append("tr").attr("data-key", `${encodeURIComponent(r.code)},${encodeURIComponent(r.actif)}`);
+    tr.append("td").text(r.actif); tr.append("td").text(f1(num(r.poids_actuel) * 100)); tr.append("td").text(f0(num(r.position_usd)));
+    tr.append("td").text(f1(num(r.poids_tendance) * 100)); tr.append("td").text(f1(num(r.poids_panique) * 100)); tr.append("td").text(f1(num(r.poids_double7) * 100)); tr.append("td").text(f1(num(r.poids_cible) * 100));
+  }
+});
+dash.draw("e-ordtab", (tb) => {
+  tb.innerHTML = "";
+  for (const r of rows("etf_ordres").filter((q) => q.version === E.pos).slice(0, 150)) {
+    const tr = d3.select(tb).append("tr").attr("data-key", `${encodeURIComponent(r.version)},${encodeURIComponent(r.date)},${encodeURIComponent(r.actif)}`);
+    tr.append("td").text(fmtDay(parseDay(r.date))); tr.append("td").text(r.actif); tr.append("td").attr("class", r.sens === "achat" ? "up" : "dn").text(r.sens);
+    tr.append("td").text(f0(num(r.montant_usd))); tr.append("td").text(f2(num(r.prix))); tr.append("td").text(f2(num(r.frais_usd)));
+  }
+});
+
+/* --- diagnostic ETF --- */
+const pick = (id, where) => rows(id).find((r) => Object.entries(where).every(([k, v]) => String(r[k]) === String(v)));
+const one = (id, where, f, fmt, cls) => (el) => { const r = pick(id, where); const v = r ? num(r[f]) : NaN; fill(el, isFinite(v) ? fmt(v) : "—", cls ? clsPN(v) : ""); };
+dash.draw("eg-sA1", one("dge_chiffres", {version: "A", periode: EP1}, "sharpe", f2));
+dash.draw("eg-sA2", one("dge_chiffres", {version: "A", periode: EP2}, "sharpe", f2));
+dash.draw("eg-sC1", one("dge_chiffres", {version: "C", periode: EP1}, "sharpe", f2));
+dash.draw("eg-sC2", one("dge_chiffres", {version: "C", periode: EP2}, "sharpe", f2));
+dash.draw("eg-22", one("dge_crises", {crise: "Hausse des taux (2022)"}, "A_pct", f1));
+dash.draw("eg-22s", one("dge_crises", {crise: "Hausse des taux (2022)"}, "spy_pct", f1));
+dash.draw("eg-pan", one("dge_moteurs", {version: "A", periode: EP2}, "panique_pct_an", (v) => "+" + f1(v)));
+dash.draw("eg-st", one("dge_regimes", {version: "A", periode: EP2, regime: "Sans tendance"}, "rend_an_pct", f1));
+dash.draw("eg-23", one("dge_crises", {crise: "Reprise hésitante (août–oct. 2023)"}, "A_pct", f1));
+dash.draw("eg-23s", one("dge_crises", {crise: "Reprise hésitante (août–oct. 2023)"}, "spy_pct", f1));
+dash.draw("eg-stv1", one("dge_d7_regimes", {version: "A", periode: EP2, regime: "Sans tendance"}, "v1_rend_an_pct", f1));
+dash.draw("eg-d7a1", one("dge_d7_comparaison", {version: "A", periode: EP2}, "v1_rend_an_pct", f1));
+dash.draw("eg-d7a2", one("dge_d7_comparaison", {version: "A", periode: EP2}, "v2_rend_an_pct", f1));
+dash.draw("eg-d7c1", one("dge_d7_comparaison", {version: "C", periode: EP2}, "v1_rend_an_pct", f1));
+dash.draw("eg-d7c2", one("dge_d7_comparaison", {version: "C", periode: EP2}, "v2_rend_an_pct", f1));
+dash.draw("eg-d722", one("dge_d7_episodes", {episode: "Baisse lente 2022"}, "A_v2_pct", f1));
+dash.draw("eg-d722v1", one("dge_d7_episodes", {episode: "Baisse lente 2022"}, "A_v1_pct", f1));
+dash.draw("eg-calme", one("dge_regimes", {version: "A", periode: EP2, regime: "Calme"}, "sharpe", f2));
+function tbl(tb, data, cols, keyf) {
+  tb.innerHTML = "";
+  for (const r of data) {
+    const tr = d3.select(tb).append("tr"); if (keyf) tr.attr("data-key", keyf(r));
+    for (const [f, fmt, tone] of cols) { const v = r[f]; const td = tr.append("td").text(fmt ? (isFinite(num(v)) ? fmt(num(v)) : "—") : (v ?? "—")); if (tone) td.attr("class", clsPN(num(v))); }
+  }
+}
+dash.draw("eg-chiffres", (tb) => tbl(tb, rows("dge_chiffres"), [["version"], ["periode"], ["rend_an_pct", sgn1, true], ["vol_pct", f1], ["sharpe", f2], ["perte_max_pct", f1], ["expo_moy_pct", f0]],
+  (r) => `${encodeURIComponent(r.version)},${encodeURIComponent(r.periode)}`));
+dash.draw("eg-crises", (tb) => tbl(tb, rows("dge_crises"), [["crise"], ["A_pct", sgn1, true], ["C_pct", sgn1, true], ["spy_pct", sgn1, true]]));
+dash.draw("eg-regimes", (tb) => tbl(tb, rows("dge_regimes").filter((r) => r.version === "A" && r.periode === E.dgp),
+  [["regime"], ["part_temps_pct", f0], ["rend_an_pct", sgn1, true], ["sharpe", f2], ["expo_moy_pct", f0], ["spy_rend_an_pct", sgn1, true]],
+  (r) => [r.version, r.periode, r.type, r.regime].map(encodeURIComponent).join(",")));
+dash.draw("eg-panique", (tb) => tbl(tb, rows("dge_panique_signal").filter((r) => +r.horizon_j === 5 && r.periode === E.dgp).sort((a, b) => a.ordre - b.ordre),
+  [["profondeur"], ["n", f0], ["rend_moy_pct", (v) => (v > 0 ? "+" : "") + f2(v), true], ["hausse_pct", f0], ["pire_5pct_pct", f1]],
+  (r) => [r.horizon_j, r.periode, r.profondeur].map((x) => encodeURIComponent(x)).join(",")));
+dash.draw("eg-actifs", (tb) => tbl(tb, rows("dge_actifs").filter((r) => r.version === "A" && r.periode === E.dgp).sort((a, b) => b.apport_pct_an - a.apport_pct_an),
+  [["actif"], ["apport_pct_an", (v) => (v > 0 ? "+" : "") + f2(v), true], ["temps_detenu_pct", f0], ["poids_moyen_pct", f1]],
+  (r) => [r.version, r.periode, r.actif].map(encodeURIComponent).join(",")));
+dash.draw("eg-reculs", (tb) => tbl(tb, rows("dge_reculs"), [["version"], ["sommet"], ["creux"], ["retour"], ["profondeur_pct", f1], ["duree_jours", f0], ["spy_pendant_pct", sgn1, true]],
+  (r) => `${encodeURIComponent(r.version)},${encodeURIComponent(r.sommet)}`));
+dash.draw("eg-annees", (tb) => tbl(tb, rows("dge_annees").slice().reverse(), [["annee"], ["A_pct", sgn1, true], ["C_pct", sgn1, true], ["spy_pct", sgn1, true], ["panier_egal_pct", sgn1, true]]));
+const pm2 = (v) => (v > 0 ? "+" : "") + f2(v);
+dash.draw("eg-d7comp", (tb) => tbl(tb, rows("dge_d7_comparaison"), [["version"], ["periode"], ["v1_rend_an_pct", sgn1, true], ["v2_rend_an_pct", sgn1, true], ["v1_sharpe", f2], ["v2_sharpe", f2], ["v1_perte_max_pct", f1], ["v2_perte_max_pct", f1]],
+  (r) => [r.version, r.periode].map(encodeURIComponent).join(",")));
+dash.draw("eg-d7reg", (tb) => tbl(tb, rows("dge_d7_regimes").filter((r) => r.periode === E.dgp), [["version"], ["regime"], ["part_temps_pct", f0], ["v1_rend_an_pct", sgn1, true], ["v2_rend_an_pct", sgn1, true], ["apport_pts", sgn1, true]],
+  (r) => [r.version, r.periode, r.regime].map(encodeURIComponent).join(",")));
+dash.draw("eg-d7epi", (tb) => tbl(tb, rows("dge_d7_episodes").slice().sort((a, b) => a.ordre - b.ordre), [["episode"], ["A_v1_pct", sgn1, true], ["A_v2_pct", sgn1, true], ["C_v1_pct", sgn1, true], ["C_v2_pct", sgn1, true], ["spy_pct", sgn1, true]],
+  (r) => encodeURIComponent(r.episode)));
+dash.draw("eg-d7pred", (tb) => tbl(tb, rows("dge_d7_predictif").filter((r) => r.periode === E.dgp).sort((a, b) => a.horizon_j - b.horizon_j), [["horizon_j", f0], ["n_signaux", f0], ["hausse_signal_pct", f0], ["rend_signal_pct", pm2, true], ["rend_contexte_pct", pm2, true], ["avance_pts", pm2, true]],
+  (r) => [r.periode, r.horizon_j].map((x) => encodeURIComponent(x)).join(",")));
+dash.draw("eg-d7tr", (tb) => tbl(tb, rows("dge_d7_trades"), [["periode"], ["trades", f0], ["gagnants_pct", f0], ["gain_moyen_pct", pm2, true], ["duree_moy_jours", f1], ["pire_pct", f1], ["meilleur_pct", sgn1], ["coupes_krach", f0]],
+  (r) => encodeURIComponent(r.periode)));
+dash.draw("eg-d7der", (tb) => tbl(tb, rows("dge_d7_derniers"), [["actif"], ["entree"], ["sortie"], ["jours", f0], ["rend_pct", pm2, true], ["fin"]],
+  (r) => [r.actif, r.entree].map(encodeURIComponent).join(",")));
+dash.draw("eg-cap", (el) => {
+  if (!ok("dge_capital")) return failText(el, "dge_capital");
+  const d = rows("dge_capital").map((r) => ({t: parseDay(r.date), a: num(r.A), c: num(r.C), s: num(r.spy)}));
+  lines(el, d, [["c", "Version C", C()[1], 1.4], ["a", "Version A", C()[0], 2], ["s", "SPY", "var(--cds-chart-muted)", 1.2]],
+    {H: 320, log: true, ref: 100, yfmt: (v) => f0(v), vline: parseDay("2021-01-01"), vlab: "hors construction →", label: "Capital base 100 des versions A et C et de SPY depuis 2002", tip: (v) => f0(v)});
+});
+function vbars(el, cats, series, get, o) {
+  const {svg, tip, W, H} = svgIn(el, o.H || 260);
+  svg.attr("aria-label", o.label);
+  const m = {t: 22, r: 8, b: 26, l: 42};
+  const x0 = d3.scaleBand().domain(cats).range([m.l, W - m.r]).padding(0.2);
+  const x1 = d3.scaleBand().domain(series.map((s) => s[0])).range([0, x0.bandwidth()]).padding(0.08);
+  const vals = cats.flatMap((c) => series.map(([k]) => get(c, k))).filter(isFinite);
+  const y = d3.scaleLinear().domain(d3.extent(vals.concat([0]))).nice().range([H - m.b, m.t]);
+  svg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(4)).join("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y).attr("y2", y);
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat((v) => f0(v))).call((g) => g.select(".domain").remove());
+  const step = Math.ceil(cats.length / Math.max(1, Math.floor((W - m.l) / 38)));
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x0).tickValues(cats.filter((c, i) => i % step === 0)).tickSize(0)).call((g) => g.select(".domain").remove());
+  svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0)).style("stroke", "var(--cds-chart-axis)");
+  for (const c of cats) for (const [k, , col] of series) { const v = get(c, k); if (!isFinite(v)) continue;
+    svg.append("rect").attr("x", x0(c) + x1(k)).attr("width", x1.bandwidth()).attr("y", y(Math.max(0, v))).attr("height", Math.abs(y(v) - y(0))).style("fill", col)
+      .on("pointerenter", (ev) => { const [px, py] = d3.pointer(ev, el); placeTip(tip, el, px, py, `<b>${esc(c)}</b><br>` + series.map(([kk, n]) => `${esc(n)} : ${isFinite(get(c, kk)) ? o.fmt(get(c, kk)) : "—"}`).join("<br>")); })
+      .on("pointerleave", () => tip.style("display", "none")); }
+  let lx = m.l; for (const [, n, col] of series) { svg.append("rect").attr("x", lx).attr("y", 4).attr("width", 10).attr("height", 10).style("fill", col); const t = svg.append("text").attr("x", lx + 14).attr("y", 13).text(n); lx += 26 + t.node().getComputedTextLength(); }
+}
+dash.draw("eg-moteurs", (el) => {
+  if (!ok("dge_moteurs_annees")) return failText(el, "dge_moteurs_annees");
+  const d = rows("dge_moteurs_annees").filter((r) => r.version === E.mot);
+  vbars(el, d.map((r) => String(r.annee)), [["tendance_pct", "Tendance", C()[0]], ["panique_pct", "Panique", "var(--dn)"], ["double7_pct", "Double 7", "var(--up)"]],
+    (c, k) => { const r = d.find((q) => String(q.annee) === c); return r ? num(r[k]) : NaN; }, {H: 300, label: "Apport annuel des moteurs de tendance, panique et Double 7", fmt: (v) => sgn1(v) + " pts"});
+});
+dash.draw("eg-camp", (el) => {
+  if (!ok("dge_campagnes")) return failText(el, "dge_campagnes");
+  const d = rows("dge_campagnes").filter((r) => r.periode === E.dgp).sort((a, b) => a.ordre - b.ordre);
+  vbars(el, d.map((r) => r.duree), [["resultat_total_pct", "Résultat cumulé (points)", C()[0]]],
+    (c, k) => { const r = d.find((q) => q.duree === c); return r ? num(r[k]) : NaN; }, {H: 240, label: "Résultat des campagnes de tendance par durée", fmt: (v) => sgn1(v) + " pts"});
+});
+
+/* --- architecture (crypto et ETF) --- */
+function archTable(tb, marche) {
+  tb.innerHTML = "";
+  let last = "";
+  for (const r of rows("parametres").filter((q) => q.marche === marche).sort((a, b) => a.ordre - b.ordre)) {
+    const tr = d3.select(tb).append("tr").attr("data-key", `${encodeURIComponent(r.marche)},${encodeURIComponent(r.ordre)}`);
+    tr.append("td").attr("class", "dt-pmod").text(r.module === last ? "" : r.module); last = r.module;
+    tr.append("td").text(r.parametre); tr.append("td").attr("class", "dt-pval").text(r.valeur); tr.append("td").attr("class", "dt-pexp").text(r.explication);
+  }
+}
+dash.draw("arch-crypto", (tb) => archTable(tb, "Crypto"));
+dash.draw("arch-etf", (tb) => archTable(tb, "ETF"));
+}
+
+/* bandes Monte-Carlo de l'ETF : après les loaders etf_* */
+dash.draw("mc-e", (el) => window.DT.mcFan(el, "dg_mc_etf", "etf_capital", "A", "l'ETF A"));
+dash.draw("mc-e-dd", (el) => window.DT.mcRecul(el, "dg_mc_etf", "etf_capital", "A"));
+</script>
+</div><p class="site-pied">Mise à jour automatique : <span id="maj">15/12/2026 23:22 UTC</span>. Paper trading : aucun ordre réel, pas un conseil financier.</p></body></html>

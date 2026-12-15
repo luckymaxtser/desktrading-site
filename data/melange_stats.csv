@@ -1,0 +1,5 @@
+periode,jours,rendement_total_pct,rendement_an_pct,vol_pct,sharpe,pire_recul_pct,reequilibrages,frais_usd
+Historique 2018–2022 (construction),1825,432.16,39.74,20.74,1.716,-14.07,20,602.0
+Historique 2023–aujourd'hui (hors construction),1444,192.85,31.23,20.22,1.444,-16.4,16,1807.0
+Historique 2018–aujourd'hui,3269,1458.4,35.91,20.51,1.597,-16.4,36,2408.0
+Suivi réel depuis le 14/12/2026,0,0.0,,,,0.0,0,0.0

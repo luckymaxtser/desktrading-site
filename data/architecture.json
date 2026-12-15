@@ -1,0 +1,508 @@
+{
+ "parametres": [
+  {
+   "marche": "Crypto",
+   "ordre": 0,
+   "module": "1. Données",
+   "parametre": "Actifs",
+   "valeur": "BTC, ETH, SOL (USDT)",
+   "explication": "Depuis la v5 : achats et ventes à découvert sur contrats perpétuels (Deribit), funding payé ou reçu."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 1,
+   "module": "1. Données",
+   "parametre": "Bougies de décision",
+   "valeur": "4 h, décision à 00:00 UTC",
+   "explication": "Les signaux sont recalculés à chaque bougie ; le portefeuille n'est rééquilibré qu'une fois par jour."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 2,
+   "module": "2. Signal de tendance",
+   "parametre": "Momentum",
+   "valeur": "10, 30 et 90 jours, moyenne égale",
+   "explication": "Rendement récent rapporté à la volatilité, sur trois horizons ; leur moyenne forme le signal brut."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 3,
+   "module": "2. Signal de tendance",
+   "parametre": "Échelle du signal",
+   "valeur": "scalaire 0.3122",
+   "explication": "Estimé une fois sur 2018–2022 pour qu'un signal moyen vaille 1 ; jamais réestimé."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 4,
+   "module": "2. Signal de tendance",
+   "parametre": "Plafond du signal",
+   "valeur": "±2",
+   "explication": "Un signal ne peut pas dépasser 2 (acheteur fort) ni −2 (vendeur fort)."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 5,
+   "module": "2. Signal de tendance",
+   "parametre": "Zone neutre",
+   "valeur": "|signal| < 0.3",
+   "explication": "En dessous, le signal est jugé trop faible : position nulle."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 6,
+   "module": "3. Multiplicateur de retournement",
+   "parametre": "Formule",
+   "valeur": "m = (1-2p)/(1-2b), borné à [0 ; 2]",
+   "explication": "p = probabilité de retournement estimée par une régression logistique ; b = taux de base. Réduit la position quand un retournement est probable."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 7,
+   "module": "3. Multiplicateur de retournement",
+   "parametre": "Variables",
+   "valeur": "sweep, choch, essouf, ecart, force, zone_fib",
+   "explication": "Balayage de liquidité, changement de structure, essoufflement, écart à la moyenne, force, zone de Fibonacci."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 8,
+   "module": "3. Multiplicateur de retournement",
+   "parametre": "Durée de maintien",
+   "valeur": "60 bougies 4 h (10 j)",
+   "explication": "Le multiplicateur reste appliqué tant que le sens de la tendance ne change pas, au plus 10 jours."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 9,
+   "module": "4. Bonus Ichimoku",
+   "parametre": "Bonus nuage",
+   "valeur": "20 %",
+   "explication": "Signal × 1,2 si le prix est du bon côté du nuage journalier (au-dessus pour acheter, en dessous pour vendre)."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 10,
+   "module": "4. Bonus Ichimoku",
+   "parametre": "Bonus croisement",
+   "valeur": "10 %",
+   "explication": "Signal × 1,1 de plus si Tenkan est du bon côté de Kijun. Jamais de pénalité."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 11,
+   "module": "4. Bonus Ichimoku",
+   "parametre": "Lignes",
+   "valeur": "Tenkan 9, Kijun 26, Senkou B 52, décalage 26",
+   "explication": "Ichimoku classique, sur bougies journalières closes."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 12,
+   "module": "4b. Rentrée anticipée (v2)",
+   "parametre": "Condition",
+   "valeur": "momentum 90 j contraire et momentum 30 j normalisé ≥ 1",
+   "explication": "La tendance longue n'a pas encore tourné, mais la tendance moyenne s'est nettement retournée (dans les deux sens)."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 13,
+   "module": "4b. Rentrée anticipée (v2)",
+   "parametre": "Position",
+   "valeur": "au moins 0.5 × momentum 30 j normalisé",
+   "explication": "Position partielle prise sans attendre l'horizon long ; meilleurs rebonds, sans piège en 2018–2022."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 14,
+   "module": "4b. Rentrée anticipée (v2)",
+   "parametre": "Échelle du momentum 30 j",
+   "valeur": "0.3853",
+   "explication": "Moyenne de |momentum 30 j| sur 2018–2022, figée."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 15,
+   "module": "4c. Zones sans tendance (v3)",
+   "parametre": "Nuage Ichimoku hebdomadaire",
+   "valeur": "tendance × 0 dans le nuage",
+   "explication": "Lignes 9/26/52 sur bougies hebdomadaires closes, décalage 26 semaines. Tant que la clôture journalière est dans le nuage, la tendance n'est pas définie : aucune position."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 16,
+   "module": "4c. Zones sans tendance (v3)",
+   "parametre": "Traversée du nuage",
+   "valeur": "21 j, signal ≥ 1, renfort × 1.5",
+   "explication": "Si le prix ressort par le côté opposé à son entrée : position ouverte ou renforcée dans le sens de la sortie (achat par le haut, vente à découvert par le bas), pendant 3 semaines."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 17,
+   "module": "4c. Zones sans tendance",
+   "parametre": "Range ADX (retiré en v4)",
+   "valeur": "—",
+   "explication": "La règle v3 « ADX < 20 ⇒ tendance × ADX/20 » est retirée côté crypto : le renforcement (4d) fait le même travail plus finement. Elle reste active pour les ETF."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 18,
+   "module": "4d. Entrer à moitié, renforcer (v4)",
+   "parametre": "Taille d'entrée",
+   "valeur": "50 % de la cible",
+   "explication": "Au moment d'entrer, un faux départ ne se distingue pas d'un début de grande tendance (autopsie du 14/12/2026) : on entre petit."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 19,
+   "module": "4d. Entrer à moitié, renforcer (v4)",
+   "parametre": "Confirmation",
+   "valeur": "+1 ATR dans le sens de la position et ADX plus haut qu'à l'entrée",
+   "explication": "Après quelques jours, une vraie tendance se voit : le prix avance et l'ADX monte. La position passe alors en taille complète jusqu'à sa fin."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 20,
+   "module": "4d. Entrer à moitié, renforcer (v4)",
+   "parametre": "Entrée pleine sur volume",
+   "valeur": "volume 24 h ≥ 1.5 × moyenne des 30 j précédents",
+   "explication": "Un départ accompagné d'un afflux de volume est pris en entier tout de suite, pour mieux attraper les départs rapides."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 21,
+   "module": "4d. Entrer à moitié, renforcer (v4)",
+   "parametre": "Effet mesuré",
+   "valeur": "CPCV 2018–2022 : 1,44 → 1,54 (5/5 trajectoires)",
+   "explication": "Faux départs moins chers, frais en baisse d'environ un quart ; prix à payer : les départs foudroyants sans volume sont pris à moitié (2023–2024)."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 22,
+   "module": "4e. Frein de volatilité (v5)",
+   "parametre": "Mesure",
+   "valeur": "volatilité du BTC sur 30 j",
+   "explication": "Écart-type des variations journalières du BTC, ramené à l'année, connu à la clôture de 00:00 UTC."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 23,
+   "module": "4e. Frein de volatilité (v5)",
+   "parametre": "Seuil (figé)",
+   "valeur": "75.8 %",
+   "explication": "Tiers le plus agité des jours 2018–2022 ; jamais réestimé. Le BTC le dépasse environ un jour sur trois sur cette période."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 24,
+   "module": "4e. Frein de volatilité (v5)",
+   "parametre": "Réduction",
+   "valeur": "toutes les cibles × 0.5",
+   "explication": "Au-dessus du seuil, BTC, ETH et SOL passent à moitié taille, positions en cours comprises ; retour à la normale dès que la volatilité repasse sous le seuil."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 25,
+   "module": "4e. Frein de volatilité (v5)",
+   "parametre": "Effet mesuré",
+   "valeur": "CPCV 2018–2022 : 1,54 → 1,68 (5/5 trajectoires)",
+   "explication": "Même rendement, pire recul 2018–2022 de −19,5 % à −13,8 %. Prix à payer : les envolées très agitées sont prises en partie à moitié (2021)."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 26,
+   "module": "5. Dimensionnement",
+   "parametre": "Volatilité cible",
+   "valeur": "40 %",
+   "explication": "Depuis la v5 : levier ×2, le portefeuille vise 40 % de volatilité annuelle (20 % jusqu'à la v4) ; chaque actif reçoit une part égale du risque."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 27,
+   "module": "5. Dimensionnement",
+   "parametre": "Volatilité de chaque actif",
+   "valeur": "EWMA 30 j",
+   "explication": "Plus un actif est agité, plus sa position est petite."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 28,
+   "module": "5. Dimensionnement",
+   "parametre": "Bonus de diversification (IDM)",
+   "valeur": "corrélations 90 j, plafond 2.5",
+   "explication": "Plus les actifs sont différents, plus on peut grossir les positions pour atteindre la cible."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 29,
+   "module": "5. Dimensionnement",
+   "parametre": "Plafonds",
+   "valeur": "2× par actif, 2× au total",
+   "explication": "Depuis la v5 : levier jusqu'à 2× le capital par actif et au total."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 30,
+   "module": "6. Exécution",
+   "parametre": "Zone de tolérance",
+   "valeur": "25 %, mode bord",
+   "explication": "Depuis la v2 : 25 % (était 10 %). Pas d'ordre tant que l'écart à la cible reste dans la zone ; sinon on revient au bord de la zone. Environ 25 % d'ordres et 1,2 point de frais par an en moins."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 31,
+   "module": "6. Exécution",
+   "parametre": "Stop catastrophe",
+   "valeur": "4 × ATR 14 j",
+   "explication": "Sortie si le cours recule de 4 fois la fourchette journalière moyenne depuis le meilleur cours."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 32,
+   "module": "6. Exécution",
+   "parametre": "Frais",
+   "valeur": "20 points de base",
+   "explication": "Par unité échangée ; funding réel payé ou reçu sur toutes les positions (perpétuels)."
+  },
+  {
+   "marche": "Crypto",
+   "ordre": 33,
+   "module": "6. Exécution",
+   "parametre": "Moment d'exécution",
+   "valeur": "ouverture de la bougie suivante",
+   "explication": "Décision à la clôture, ordre exécuté à l'ouverture suivante : aucun regard vers le futur."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 0,
+   "module": "1. Données",
+   "parametre": "Actifs",
+   "valeur": "SPY, XLK, XLE, XLV, XLF, EFA, EEM, TLT, GLD, SLV",
+   "explication": "S&P 500, 4 secteurs US, pays développés, émergents, obligations longues, or, argent."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 1,
+   "module": "1. Données",
+   "parametre": "Bougies de décision",
+   "valeur": "journalières, après la clôture US",
+   "explication": "Ordres exécutés à l'ouverture du jour de bourse suivant."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 2,
+   "module": "2. Moteur de tendance (H3)",
+   "parametre": "Horizons et poids",
+   "valeur": "court 10 %, moyen 30 %, long 60 %",
+   "explication": "Trois familles d'indicateurs, pondérées en faveur des horizons longs."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 3,
+   "module": "2. Moteur de tendance (H3)",
+   "parametre": "Horizon court",
+   "valeur": "MOM10 + DON20",
+   "explication": "Momentum 10 j et cassure de canal de Donchian 20 j."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 4,
+   "module": "2. Moteur de tendance (H3)",
+   "parametre": "Horizon moyen",
+   "valeur": "MOM30 + DON55 + EWMAC16 + STRUCT + ICHI1D",
+   "explication": "Momentum 30 j, Donchian 55 j, moyennes mobiles 16/64, structure de marché, Ichimoku journalier."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 5,
+   "module": "2. Moteur de tendance (H3)",
+   "parametre": "Horizon long",
+   "valeur": "MOM90 + EWMAC32",
+   "explication": "Momentum 90 j et moyennes mobiles 32/128."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 6,
+   "module": "2. Moteur de tendance (H3)",
+   "parametre": "Échelles (figées)",
+   "valeur": "MOM10 0.3402, DON20 0.65565, MOM30 0.35029, DON55 0.6171, EWMAC16 2.19182, STRUCT 0.4238, ICHI1D 0.51983, MOM90 0.36734, EWMAC32 3.22805",
+   "explication": "Estimées une fois sur 2002–2020 pour qu'un signal moyen vaille 1."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 7,
+   "module": "2. Moteur de tendance (H3)",
+   "parametre": "Bonus de diversification",
+   "valeur": "horizons 1.04, 1.11, 1.03 ; global 1.11",
+   "explication": "Compense la moyenne d'indicateurs partiellement redondants."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 8,
+   "module": "2. Moteur de tendance (H3)",
+   "parametre": "Plafond et zone neutre",
+   "valeur": "±2, neutre sous 0.3",
+   "explication": "Acheteur seulement : un signal négatif donne une position nulle."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 9,
+   "module": "3. Moteur « achat après panique »",
+   "parametre": "Mesure de la panique",
+   "valeur": "z = baisse sur 5 j ÷ (volatilité 30 j × √5)",
+   "explication": "Une baisse inhabituelle se mesure en écarts-types."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 10,
+   "module": "3. Moteur « achat après panique »",
+   "parametre": "Déclenchement",
+   "valeur": "z < −1",
+   "explication": "Achète quand la baisse des 5 derniers jours dépasse 1 écart-type."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 11,
+   "module": "3. Moteur « achat après panique »",
+   "parametre": "Force",
+   "valeur": "min(−z − 1 ; 2)",
+   "explication": "D'autant plus fort que la chute est profonde ; revend à mesure que le prix se redresse."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 12,
+   "module": "3. Moteur « achat après panique »",
+   "parametre": "Taille",
+   "valeur": "cible 25 %, poids 1",
+   "explication": "Dimensionné comme le moteur de tendance, puis ajouté à ses positions."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 13,
+   "module": "3b. Moteur « Double 7 protégé » (v2)",
+   "parametre": "Entrée",
+   "valeur": "clôture = plus basse des 7 dernières",
+   "explication": "Achète un repli court dans une tendance de fond intacte (règle de Larry Connors)."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 14,
+   "module": "3b. Moteur « Double 7 protégé » (v2)",
+   "parametre": "Filtres d'entrée",
+   "valeur": "ETF et SPY au-dessus de leur moyenne 200 j",
+   "explication": "N'achète pas les replis d'un marché déjà baissier."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 15,
+   "module": "3b. Moteur « Double 7 protégé » (v2)",
+   "parametre": "Sortie",
+   "valeur": "clôture = plus haute des 7 dernières",
+   "explication": "Revend dès le rebond ; durée moyenne d'un trade : environ 8 séances."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 16,
+   "module": "3b. Moteur « Double 7 protégé » (v2)",
+   "parametre": "Coupure krach",
+   "valeur": "volatilité SPY 10 j > 2 × sa moyenne 250 j",
+   "explication": "Ni entrée ni maintien pendant un krach : remplace un stop, qui coûtait plus qu'il ne protégeait."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 17,
+   "module": "3b. Moteur « Double 7 protégé » (v2)",
+   "parametre": "Taille",
+   "valeur": "cible 25 %, en A et en C",
+   "explication": "Dimensionné comme les autres moteurs, puis ajouté à leurs positions."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 18,
+   "module": "3c. Zones sans tendance (v3)",
+   "parametre": "Nuage Ichimoku hebdomadaire",
+   "valeur": "tendance × 0 dans le nuage",
+   "explication": "Sur le seul moteur de tendance : la panique et le Double 7 continuent de travailler dans ces zones."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 19,
+   "module": "3c. Zones sans tendance (v3)",
+   "parametre": "Traversée du nuage",
+   "valeur": "21 j, signal ≥ 1, renfort × 1.5",
+   "explication": "Sortie par le haut après une entrée par le bas : achat ou renfort pendant 3 semaines. Pas de vente à découvert."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 20,
+   "module": "3c. Zones sans tendance (v3)",
+   "parametre": "Range ADX",
+   "valeur": "ADX 14 j < 20 ⇒ tendance × ADX / 20",
+   "explication": "Affaiblit la tendance dans les ranges ; fin du range à la première bougie dont le volume dépasse 2 fois la moyenne des 7 jours précédents."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 21,
+   "module": "4. Dimensionnement",
+   "parametre": "Volatilité cible",
+   "valeur": "A : 25 % ; C : 35 %",
+   "explication": "Version A prudente, version C plus offensive."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 22,
+   "module": "4. Dimensionnement",
+   "parametre": "Levier maximal",
+   "valeur": "A : 2× ; C : 3×",
+   "explication": "Plafond de la somme des positions, appliqué après l'addition des trois moteurs."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 23,
+   "module": "4. Dimensionnement",
+   "parametre": "Volatilité et corrélations",
+   "valeur": "EWMA 30 j ; 90 j, plafond 2.5",
+   "explication": "Part égale du risque par ETF, bonus de diversification plafonné."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 24,
+   "module": "5. Exécution",
+   "parametre": "Zone de tolérance",
+   "valeur": "25 %, mode bord",
+   "explication": "Évite la poussière d'ordres : on ne corrige que les écarts notables."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 25,
+   "module": "5. Exécution",
+   "parametre": "Stop",
+   "valeur": "aucun",
+   "explication": "Retiré : sur des ETF larges, il coûtait plus qu'il ne protégeait."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 26,
+   "module": "5. Exécution",
+   "parametre": "Frais",
+   "valeur": "5 points de base",
+   "explication": "Par unité échangée."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 27,
+   "module": "5. Exécution",
+   "parametre": "Coût de marge",
+   "valeur": "2 %/an",
+   "explication": "Sur la part de l'exposition au-delà de 100 % du capital (hypothèse optimiste retenue)."
+  },
+  {
+   "marche": "ETF",
+   "ordre": 28,
+   "module": "6. Suivi",
+   "parametre": "Paper trading",
+   "valeur": "100 000 USD fictifs au 2017-01-01",
+   "explication": "2017–2020 fait partie de la période de construction ; 2021 et après sont hors construction."
+  }
+ ]
+}
