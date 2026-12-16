@@ -1,5 +1,5 @@
 {
- "__genere": "16/12/2026 01:08 UTC",
+ "__genere": "16/12/2026 01:26 UTC",
  "capital": {
   "file": "capital.csv"
  },
@@ -182,5 +182,8 @@
  },
  "dg_capacite_resume": {
   "file": "capacite_resume.csv"
+ },
+ "dg_robustesse": {
+  "file": "robustesse.json"
  }
 }
