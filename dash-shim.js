@@ -2,6 +2,27 @@
    fournit l'objet `dash` (données, calculs, chargeurs, dessins) à partir des fichiers de data/ listés dans datasets.json. */
 (function () {
   const S = {}, CALC = {}, LOAD = {}, DRAW = {}, RAW = {};
+  /* vues par carte (site) : fenêtre de temps et colonnes masquées, appliquées aux données pendant le dessin de la carte */
+  const VIEW = {}, TCACHE = {}; let CUR = null;
+  const toMs = (v) => (v == null ? NaN : Date.parse(String(v).length <= 10 ? v + "T00:00:00Z" : String(v).replace(" ", "T") + (String(v).length <= 16 ? ":00Z" : "")));
+  function times(id, field) {
+    const k = id + "|" + field, st = S[id];
+    if (!st || st.status !== "ok" || !Array.isArray(st.data)) return [];
+    if (!TCACHE[k] || TCACHE[k].src !== st.data) TCACHE[k] = {src: st.data, t: st.data.map((r) => toMs(r[field]))};
+    return TCACHE[k].t;
+  }
+  function viewed(id, st) {
+    const v = CUR; if (!v || !v.fields[id] || st.status !== "ok" || !Array.isArray(st.data)) return st;
+    const key = id + "|" + v.t0 + "|" + v.t1 + "|" + [...v.hide].join(",");
+    v.cache = v.cache || {};
+    if (v.cache[id] && v.cache[id].key === key && v.cache[id].src === st.data) return v.cache[id].st;
+    const T = times(id, v.fields[id]);
+    let d = st.data.filter((r, i) => !(T[i] < v.t0 || T[i] > v.t1));
+    if (v.hide.size) d = d.map((r) => { const o = {...r}; for (const c of v.hide) if (c in o) o[c] = null; return o; });
+    const out = {...st, data: d};
+    v.cache[id] = {key, src: st.data, st: out};
+    return out;
+  }
   const ok = (v) => ({status: "ok", data: v, columns: Array.isArray(v) && v.length ? Object.keys(v[0]) : [], refreshing: false, truncated: false});
   const parseCsv = (t) => d3.csvParse(t, (r) => { for (const k in r) if (r[k] === "") r[k] = null; return r; });
   function get(id) {
@@ -11,7 +32,7 @@
       if (!("v" in c)) { try { c.v = c.fn(...ins.map((x) => x.data)); } catch (e) { console.error(e); return {status: "error", data: null}; } }
       return ok(c.v);
     }
-    if (S[id]) return S[id];
+    if (S[id]) return viewed(id, S[id]);
     return {status: "loading", data: []};
   }
   function finish(id) {
@@ -24,7 +45,8 @@
   function runOne(name, el) {
     const fn = DRAW[name]; if (!fn || !visible(el)) return;
     el.__done = true;
-    try { fn(el); } catch (e) { console.error("dessin " + name, e); }
+    const card = el.closest(".dt-card"); CUR = card && VIEW[card.id] ? VIEW[card.id] : null;
+    try { fn(el); } catch (e) { console.error("dessin " + name, e); } finally { CUR = null; }
   }
   function run(name) { document.querySelectorAll(`[data-draw="${CSS.escape(name)}"]`).forEach((el) => runOne(name, el)); }
   function runAll() { for (const k in CALC) delete CALC[k].v; document.querySelectorAll("[data-draw]").forEach((el) => { el.__done = false; }); Object.keys(DRAW).forEach(run); }
@@ -47,6 +69,10 @@
     },
     onData(fn) { fn(); document.addEventListener("dash:data", () => fn()); },
     setLink(name) { try { history.replaceState(null, "", "#" + name); } catch (e) {} },
+    view(cardId, v) { if (v === undefined) return VIEW[cardId]; VIEW[cardId] = v; },
+    redrawCard(cardId) { const c = document.getElementById(cardId); if (c) c.querySelectorAll("[data-draw]").forEach((el) => runOne(el.dataset.draw, el)); },
+    extent(id, field) { const T = times(id, field).filter(isFinite); return T.length ? [Math.min(...T), Math.max(...T)] : null; },
+    toMs,
     params: () => ({}), setParams() {}, resetParams() {}, refresh() {},
   };
   window.claude = {use: async () => ({})};

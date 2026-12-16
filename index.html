@@ -15,6 +15,34 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 #dash-root{max-width:1180px;margin:0 auto;padding:16px}
 :where(#dash-root) svg text{fill:var(--color-fg-muted);font-size:11px;font-family:var(--font-anthropic-sans)}
 .dash-select{font:inherit;font-size:13px;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:6px;padding:4px 8px}
+.dt-heat div{font-size:11px;padding:6px 1px}
+[data-draw="heat"],[data-draw="e-heat"]{overflow-x:auto}
+[data-draw="heat"] .dt-heat,[data-draw="e-heat"] .dt-heat{min-width:620px}
+#carte-mensuel,#carte-etf-mensuel,#carte-comparaison,#carte-etf-comparaison{grid-column:1/-1}
+.pv-barre{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
+.pv-ligne{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.pv-groupe{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.pv-btn{font:inherit;font-size:12px;border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg);border-radius:999px;padding:3px 10px;cursor:pointer}
+.pv-btn[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.pv-serie i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:currentColor;opacity:.7}
+.pv-serie[aria-pressed="false"]{opacity:.55;text-decoration:line-through}
+.pv-dates label{font-size:12px;color:var(--color-fg-muted);display:flex;gap:4px;align-items:center}
+.pv-dates input{font:inherit;font-size:12px;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:6px;padding:2px 6px}
+.pv-aide,.pv-note{font-size:11px;color:var(--color-fg-muted);line-height:1.5}
+.pv-note{margin-top:10px}
+.pv-tab{overflow-x:auto;margin-top:8px}
+.pv-arbre{display:flex;flex-direction:column;align-items:center;gap:0;margin-top:10px}
+.pv-racine{background:var(--color-fg);color:var(--color-bg);border-radius:10px;padding:8px 16px;font-weight:600;font-size:14px}
+.pv-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;width:100%;margin-top:14px;border-top:2px solid var(--color-border-line);padding-top:14px}
+.pv-branche{display:flex;flex-direction:column;align-items:stretch}
+.pv-tete{border-radius:10px;padding:8px 12px;color:#fff;display:flex;flex-direction:column}
+.pv-tete span{font-size:12px;opacity:.85}
+.pv-a .pv-tete{background:#257de0}.pv-b .pv-tete{background:#e2672a}.pv-c .pv-tete{background:#00a383}
+.pv-etape{border:1px solid var(--color-border-line);border-radius:8px;padding:7px 10px;background:var(--color-bg);display:flex;flex-direction:column;gap:2px}
+.pv-etape b{font-size:13px}.pv-etape span{font-size:12px;color:var(--color-fg-muted);line-height:1.4}
+.pv-a .pv-etape{border-left:3px solid #257de0}.pv-b .pv-etape{border-left:3px solid #e2672a}.pv-c .pv-etape{border-left:3px solid #00a383}
+.pv-fleche{height:14px;width:2px;background:var(--color-border-line);margin:0 auto;position:relative}
+.pv-fleche:after{content:"";position:absolute;bottom:-4px;left:-4px;border:5px solid transparent;border-top-color:var(--color-border-line)}
 .site-pied{max-width:1180px;margin:8px auto 32px;padding:0 16px;font-size:12px;color:var(--color-fg-muted)}
 </style>
 <script src="dash-shim.js"></script>
@@ -162,7 +190,7 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 
     <div class="dt-card dt-sec" id="graph-ichimoku" data-embeddable style="margin-top:var(--cds-gap-md)">
       <div class="dt-row">
-        <div><h2 class="dt-h2">Prix et nuage Ichimoku, en journalier</h2><p class="dt-sub">Bougies des 8 derniers mois, nuage, Tenkan (9 j) et Kijun (26 j).</p></div>
+        <div><h2 class="dt-h2">Prix et nuage Ichimoku, en journalier</h2><p class="dt-sub">Bougies des 2 dernières années, nuage (vert haussier : Senkou A au-dessus de Senkou B ; rouge baissier), Tenkan (9 j) et Kijun (26 j).</p></div>
         <select class="dash-select dt-sel" id="ichi-actif" aria-label="Actif"><option>BTC</option><option>ETH</option><option>SOL</option></select>
       </div>
       <div class="dt-fig" data-draw="ichichart" data-source="ichimoku" style="min-height:340px"></div>
@@ -221,7 +249,7 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
   <section id="signaux" class="dt-sec" hidden>
     <div class="dt-card dt-sec" id="graph-signaux" data-embeddable>
       <div class="dt-row">
-        <div><h2 class="dt-h2">Le signal, bougie par bougie</h2><p class="dt-sub">120 derniers jours en 4 h. En haut le prix ; au milieu la force du signal (−2 vendeur, +2 acheteur) ; en bas la position visée en % du capital.</p></div>
+        <div><h2 class="dt-h2">Le signal, bougie par bougie</h2><p class="dt-sub">Dernière année en 4 h. En haut le prix ; au milieu la force du signal (−2 vendeur, +2 acheteur) ; en bas la position visée en % du capital.</p></div>
         <select class="dash-select dt-sel" id="sig-actif" aria-label="Actif"><option>BTC</option><option>ETH</option><option>SOL</option></select>
       </div>
       <div class="dt-fig" data-draw="sigchart" data-source="signaux_4h" style="min-height:500px"></div>
@@ -1854,4 +1882,4 @@ dash.draw("arch-etf", (tb) => archTable(tb, "ETF"));
 dash.draw("mc-e", (el) => window.DT.mcFan(el, "dg_mc_etf", "etf_capital", "A", "l'ETF A"));
 dash.draw("mc-e-dd", (el) => window.DT.mcRecul(el, "dg_mc_etf", "etf_capital", "A"));
 </script>
-</div><p class="site-pied">Mise à jour automatique : <span id="maj">16/12/2026 00:10 UTC</span>. Paper trading : aucun ordre réel, pas un conseil financier.</p></body></html>
+</div><script src="ameliorations.js"></script><p class="site-pied">Mise à jour automatique : <span id="maj">16/12/2026 00:27 UTC</span>. Paper trading : aucun ordre réel, pas un conseil financier.</p></body></html>
