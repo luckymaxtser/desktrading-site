@@ -161,9 +161,10 @@
     }
   }
   function espTable(el, E) {
-    tableau(el, ["Période", "Mois", "Rendement moyen par mois", "Médiane", "Mois gagnants", "Sharpe", "p-value (bootstrap)", "p-value (test t)"],
+    tableau(el, ["Période", "Mois", "Rendement moyen par mois", "Médiane", "Mois gagnants", "Trimestres gagnants (3 mois glissants)", "Sharpe", "p-value (bootstrap)", "p-value (test t)"],
       E.map((e) => [e.periode, String(e.mois), `<b>${sg(e.mois_moy)} %</b> <span class="rb-ic">[${sg(e.mois_lo)} ; ${sg(e.mois_hi)}]</span>`, sg(e.mois_med) + " %",
-        `${f0(e.gagnants)} % <span class="rb-ic">[${f0(e.gagnants_lo)} ; ${f0(e.gagnants_hi)}]</span>`, `${f2(e.sharpe)} <span class="rb-ic">[${f2(e.sharpe_lo)} ; ${f2(e.sharpe_hi)}]</span>`,
+        `${f0(e.gagnants)} % <span class="rb-ic">[${f0(e.gagnants_lo)} ; ${f0(e.gagnants_hi)}]</span>`,
+        `${f0(e.trim_gagnants)} % <span class="rb-ic">[${f0(e.trim_lo)} ; ${f0(e.trim_hi)}]</span>`, `${f2(e.sharpe)} <span class="rb-ic">[${f2(e.sharpe_lo)} ; ${f2(e.sharpe_hi)}]</span>`,
         `<b style="color:${e.p_boot < 0.05 ? OK : BAD}">${pv(e.p_boot)}</b>`, pv(e.p_t)]));
   }
   function campTable(el, C) {
