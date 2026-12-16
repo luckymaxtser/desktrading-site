@@ -167,6 +167,10 @@
         `${f0(e.trim_gagnants)} % <span class="rb-ic">[${f0(e.trim_lo)} ; ${f0(e.trim_hi)}]</span>`, `${f2(e.sharpe)} <span class="rb-ic">[${f2(e.sharpe_lo)} ; ${f2(e.sharpe_hi)}]</span>`,
         `<b style="color:${e.p_boot < 0.05 ? OK : BAD}">${pv(e.p_boot)}</b>`, pv(e.p_t)]));
   }
+  function cagrTable(el, E) {
+    tableau(el, ["Période", "Durée", "Rendement annuel composé", "Rendement attendu par an (moyenne journalière)"],
+      E.map((e) => [e.periode, f1(e.cagr_ans) + " ans", `<b>${sg(e.cagr)} %</b> <span class="rb-ic">[${sg(e.cagr_lo)} ; ${sg(e.cagr_hi)}]</span>`, sg(e.rend_an) + " %"]));
+  }
   function campTable(el, C) {
     tableau(el, ["Période", "Campagnes", "Espérance par campagne", "p-value", "Gagnantes", "Gain moyen", "Perte moyenne", "Gain / perte"],
       C.map((c) => [c.periode, String(c.n), `<b>${sg(c.esp)} %</b> <span class="rb-ic">[${sg(c.esp_lo)} ; ${sg(c.esp_hi)}]</span>`, pv(c.p), f0(c.gagnantes) + " %",
@@ -315,7 +319,7 @@
     h += `${H3(`${n + 1}. Date de départ`)}${FIG("departs", 300)}${TAB("departs-t")}${NOTE(L_DEP)}
       ${H3(`${n + 2}. Pires reculs probables (Monte-Carlo par blocs)`)}${FIG("mc", 260)}${TAB("mc-t")}${NOTE(L_MC)}
       ${H3(`${n + 3}. Comparaison au hasard`)}${FIG("hz", 250)}${TAB("hz-t")}${NOTE(L_HZ)}
-      ${H3(`${n + 4}. Espérance de gain, intervalles de confiance et p-values`)}${FIG("esp", 300)}${TAB("esp-t")}${k === "crypto" ? TAB("camp-t") + NOTE("Le second tableau regarde chaque campagne (période où une position garde le même sens sur un actif) : un tiers seulement gagnent, mais elles gagnent en moyenne 5 à 7 fois ce que perdent les autres. L'espérance par campagne est positive, avec un intervalle qui ne touche pas zéro, sur les deux périodes.") : ""}${NOTE(L_ESP)}
+      ${H3(`${n + 4}. Espérance de gain, intervalles de confiance et p-values`)}${FIG("esp", 300)}${TAB("esp-t")}${H3("Rendement annuel composé")}${TAB("cagr-t")}${NOTE("Comment lire : le <b>rendement annuel composé</b> est le taux par an qui transforme le capital de départ en capital final, pertes comprises ; son intervalle à 95 % est calculé par blocs de jours, comme les autres. Le rendement attendu par an du graphique ci-dessus met la moyenne journalière à l’échelle d’une année : il est plus optimiste quand le modèle est volatil. Pour se projeter, le rendement composé est le chiffre le plus prudent.")}${k === "crypto" ? TAB("camp-t") + NOTE("Le second tableau regarde chaque campagne (période où une position garde le même sens sur un actif) : un tiers seulement gagnent, mais elles gagnent en moyenne 5 à 7 fois ce que perdent les autres. L'espérance par campagne est positive, avec un intervalle qui ne touche pas zéro, sur les deux périodes.") : ""}${NOTE(L_ESP)}
       ${H3(`${n + 5}. Mois par mois`)}${FIG("cal", 260)}${TAB("cal-t")}${NOTE(L_CAL)}`;
     if (k === "crypto") h += `${H3("7. Quand la v5.1 gagne-t-elle ?")}${FIG("sourire", 340)}${NOTE("Comment lire : chaque point est un mois, placé selon la variation du BTC (horizontal) et le rendement de la v5.1 (vertical). Les traits orange donnent le rendement moyen par tranche de variation du BTC, avec la part de mois gagnants et le nombre de mois. La forme en « sourire » dit que le modèle gagne quand le BTC bouge fort, à la hausse comme à la baisse, et perd un peu quand il stagne : c'est un pari sur les grands mouvements, pas sur la hausse du BTC.")}`;
     if (mx) h += `${H3("9. Crises : les deux modèles perdent-ils ensemble ?")}${FIG("reculs", 300)}${TAB("crises-t")}${NOTE("Comment lire : le graphique montre la distance au dernier sommet du mélange (orange) et de chaque jambe seule. Le tableau donne les pires mois du mélange et ce qu'a fait chaque jambe. Les deux modèles perdent le même mois à peine plus souvent que s'ils étaient indépendants, et leurs rendements quotidiens ne sont presque pas liés : la plupart des pires mois de l'un sont amortis par l'autre. Le seul vrai épisode commun reste février–mars 2023.")}`;
@@ -349,7 +353,7 @@
       synth: () => tableau(el, ["Point", "Résultat"], S.synth(M)),
       sens: () => sens(el, M.sens, M.base, S.seuil), departs: () => departs(el, M.departs), "departs-t": () => departsTable(el, M.departs),
       mc: () => mcHist(el, M.mc), "mc-t": () => mcTable(el, M.mc, S.recent), hz: () => hasardHist(el, M.hasard), "hz-t": () => hasardTable(el, M.hasard, S.hz),
-      esp: () => espChart(el, M.esperance), "esp-t": () => espTable(el, M.esperance), "camp-t": () => campTable(el, M.campagnes),
+      esp: () => espChart(el, M.esperance), "esp-t": () => espTable(el, M.esperance), "cagr-t": () => cagrTable(el, M.esperance), "camp-t": () => campTable(el, M.campagnes),
       cal: () => calendrier(el, M.mois), "cal-t": () => calTable(el, M.mois, S.nom), sourire: () => sourire(el, M.mois),
       poids: () => poidsChart(el, M.poids),
       bandes: () => tableau(el, ["Rééquilibrage", "Par an", "2018–2022 : Sharpe / recul / par an", "2023–2026"], M.bandes.map((r) => [r.b, f1(r.par_an), st(r), st2(r)])),
