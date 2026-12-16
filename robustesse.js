@@ -211,6 +211,38 @@
       [L("Mois", "mois", "tout", "toute la période"), L("Mois", "mois", "hors", "hors construction"), L("Trimestre (3 mois glissants)", "trim", "tout", "toute la période"), L("Trimestre (3 mois glissants)", "trim", "hors", "hors construction")]);
   }
 
+
+  /* ---------- temps passé sous le sommet ---------- */
+  function sousHist(el, S) {
+    const H = 280, {svg, W, show, hide} = boite(el, H), m = {t: 50, r: 14, b: 54, l: 40}, large = W >= 520;
+    const tj = S.episodes.map((e) => e.j), hj = S.episodes.filter((e) => e.s >= S.coupure).map((e) => e.j);
+    if (!tj.length) { txt(svg, W / 2, H / 2, "aucune baisse de " + S.seuil + " % ou plus", {"text-anchor": "middle"}); return; }
+    const x = d3.scaleLinear().domain([0, d3.max(tj)]).nice().range([m.l, W - m.r]);
+    const bin = d3.bin().domain(x.domain()).thresholds(x.ticks(large ? 14 : 8)), bt = bin(tj), bh = bin(hj);
+    const y = d3.scaleLinear().domain([0, d3.max(bt.map((b) => b.length).concat(bh.map((b) => b.length)))]).nice().range([H - m.b, m.t]);
+    for (const t of y.ticks(4)) { if (t !== Math.round(t)) continue; ligneH(svg, m.l, W - m.r, y(t)); txt(svg, m.l - 6, y(t) + 4, String(t), {"text-anchor": "end"}); }
+    for (const t of x.ticks(large ? 8 : 5)) txt(svg, x(t), H - m.b + 16, t >= 365 ? f1(t / 365).replace(",0", "") + " an" + (t >= 730 ? "s" : "") : t + " j", {"text-anchor": "middle"});
+    bt.forEach((b) => svg.append("rect").attr("x", x(b.x0) + 1).attr("width", Math.max(1, x(b.x1) - x(b.x0) - 2)).attr("y", y(b.length)).attr("height", H - m.b - y(b.length))
+      .style("fill", ACC).style("fill-opacity", 0.55)
+      .on("pointermove", (ev) => show(ev, `${b.length} baisse(s) restée(s) sous le sommet de ${f0(b.x0)} à ${f0(b.x1)} jours`)).on("pointerleave", hide));
+    const ligne = d3.line().curve(d3.curveStepAfter).x((d) => x(d[0])).y((d) => y(d[1]));
+    if (hj.length) svg.append("path").attr("d", ligne(bh.map((b) => [b.x0, b.length]).concat([[bh[bh.length - 1].x1, bh[bh.length - 1].length], [bh[bh.length - 1].x1, 0]])))
+      .style("fill", "none").style("stroke", "var(--color-fg)").style("stroke-width", 1.5);
+    const T = S.tout, mq = [[T.med, large ? "médiane " + f0(T.med) + " j" : "méd.", 0], [T.max, large ? "la plus longue " + f0(T.max) + " j" : "max", 1]].sort((u, w) => u[0] - w[0]);
+    mq.forEach(([v, nom, r], i) => { const yy = m.t - 14 + i * 12; ligneV(svg, x(v), yy + 4, H - m.b, "var(--color-fg)").style("stroke-dasharray", "4 3");
+      txt(svg, Math.min(x(v), W - 70), yy, nom, {"text-anchor": x(v) > W - 70 ? "start" : "middle", "_font-size": "10px", _fill: "var(--color-fg)"}); });
+    const lg = svg.append("g").attr("transform", `translate(${m.l},${H - 6})`), dx = large ? 185 : 0, dy = large ? 0 : 15;
+    lg.append("rect").attr("y", -9 - dy).attr("width", 10).attr("height", 10).style("fill", ACC).style("fill-opacity", 0.55); txt(lg, 15, -dy, "toute la période (barres)");
+    lg.append("line").attr("x1", dx).attr("x2", dx + 16).attr("y1", -4).attr("y2", -4).style("stroke", "var(--color-fg)").style("stroke-width", 1.5); txt(lg, dx + 22, 0, "hors construction (trait)");
+  }
+  function sousTable(el, S) {
+    const j = (v) => (v >= 365 ? `${f0(v)} j (${f1(v / 365)} an${v >= 730 ? "s" : ""})` : `${f0(v)} j`);
+    const L = (t, d) => [t, String(d.n), j(d.med), j(d.q75), d.plus_longue ? `<b>${j(d.max)}</b> <span class="rb-ic">(${d.plus_longue.s} → ${d.plus_longue.r}, ${f1(d.plus_longue.p)} %)</span>` : "–", f0(d.pct_sous) + " %"];
+    const rows = [L("Toute la période", S.tout), L("Hors construction", S.hors)];
+    if (S.en_cours) rows.push([`<i>Baisse en cours</i>`, "", `depuis le ${S.en_cours.s} : ${f0(S.en_cours.jours)} j`, `creux ${f1(S.en_cours.creux_pct)} %, actuel ${f1(S.en_cours.actuel_pct)} %`, "pas encore rattrapée", ""]);
+    tableau(el, ["Période", `Baisses ≥ ${S.seuil} %`, "Durée médiane", "3 sur 4 durent moins de", "La plus longue", "Part du temps sous le sommet"], rows);
+  }
+
   /* ---------- mois par mois ---------- */
   function calendrier(el, R) {
     const ans = [...new Set(R.map((r) => r.t.slice(0, 4)))], mois = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
@@ -354,7 +386,7 @@
       ${H3(`${n + 2}. Pires reculs probables (Monte-Carlo par blocs)`)}${FIG("mc", 260)}${TAB("mc-t")}${NOTE(L_MC)}
       ${H3(`${n + 3}. Comparaison au hasard`)}${FIG("hz", 250)}${TAB("hz-t")}${NOTE(L_HZ)}
       ${H3(`${n + 4}. Espérance de gain, intervalles de confiance et p-values`)}${FIG("esp", 300)}${TAB("esp-t")}${H3("Rendement annuel composé")}${TAB("cagr-t")}${NOTE("Comment lire : le <b>rendement annuel composé</b> est le taux par an qui transforme le capital de départ en capital final, pertes comprises ; son intervalle à 95 % est calculé par blocs de jours, comme les autres. Le rendement attendu par an du graphique ci-dessus met la moyenne journalière à l’échelle d’une année : il est plus optimiste quand le modèle est volatil. Pour se projeter, le rendement composé est le chiffre le plus prudent.")}${k === "crypto" ? TAB("camp-t") + NOTE("Le second tableau regarde chaque campagne (période où une position garde le même sens sur un actif) : un tiers seulement gagnent, mais elles gagnent en moyenne 5 à 7 fois ce que perdent les autres. L'espérance par campagne est positive, avec un intervalle qui ne touche pas zéro, sur les deux périodes.") : ""}${NOTE(L_ESP)}
-      ${H3(`${n + 5}. Mois par mois`)}${FIG("cal", 260)}${TAB("cal-t")}${NOTE(L_CAL)}${H3("Distribution des mois et des trimestres")}${FIG("dist-m", 290)}${FIG("dist-q", 290)}${TAB("dist-t")}${NOTE("Comment lire : chaque barre compte la part des mois (graphique du haut) ou des fenêtres de 3 mois consécutifs (graphique du bas) dont le rendement tombe dans la case, sur toute la période ; le trait donne la même forme hors construction. Les traits pointillés sont les centiles : 5 % des périodes font moins que le 5e, 95 % font moins que le 95e, la moitié font moins que la médiane. Le trait vert plein est la moyenne. Quand la moyenne est bien au-dessus de la médiane, quelques très gros mois ou trimestres tirent la moyenne vers le haut : pour se projeter, la médiane et le 25e centile sont plus prudents. Les fenêtres de 3 mois se chevauchent, elles ne sont donc pas indépendantes.")}`;
+      ${H3(`${n + 5}. Mois par mois`)}${FIG("cal", 260)}${TAB("cal-t")}${NOTE(L_CAL)}${H3("Distribution des mois et des trimestres")}${FIG("dist-m", 290)}${FIG("dist-q", 290)}${TAB("dist-t")}${NOTE("Comment lire : chaque barre compte la part des mois (graphique du haut) ou des fenêtres de 3 mois consécutifs (graphique du bas) dont le rendement tombe dans la case, sur toute la période ; le trait donne la même forme hors construction. Les traits pointillés sont les centiles : 5 % des périodes font moins que le 5e, 95 % font moins que le 95e, la moitié font moins que la médiane. Le trait vert plein est la moyenne. Quand la moyenne est bien au-dessus de la médiane, quelques très gros mois ou trimestres tirent la moyenne vers le haut : pour se projeter, la médiane et le 25e centile sont plus prudents. Les fenêtres de 3 mois se chevauchent, elles ne sont donc pas indépendantes.")}${H3("Temps passé sous le sommet")}${FIG("sous", 280)}${TAB("sous-t")}${NOTE("Comment lire : une <b>baisse</b> commence au dernier sommet du capital et se termine quand ce sommet est retrouvé ; la durée est le temps passé sous ce sommet (en jours). On ne garde que les baisses d’au moins 5 %. Chaque barre compte les baisses dont la durée tombe dans la case. La médiane dit combien de temps il faut en général, la plus longue montre le pire creux déjà vécu. La baisse en cours, pas encore rattrapée, est listée à part : sa durée finale n’est pas connue. La dernière colonne donne la part des jours où le capital était sous son plus haut.")}`;
     if (k === "crypto") h += `${H3("7. Quand la v5.1 gagne-t-elle ?")}${FIG("sourire", 340)}${NOTE("Comment lire : chaque point est un mois, placé selon la variation du BTC (horizontal) et le rendement de la v5.1 (vertical). Les traits orange donnent le rendement moyen par tranche de variation du BTC, avec la part de mois gagnants et le nombre de mois. La forme en « sourire » dit que le modèle gagne quand le BTC bouge fort, à la hausse comme à la baisse, et perd un peu quand il stagne : c'est un pari sur les grands mouvements, pas sur la hausse du BTC.")}`;
     if (mx) h += `${H3("9. Crises : les deux modèles perdent-ils ensemble ?")}${FIG("reculs", 300)}${TAB("crises-t")}${NOTE("Comment lire : le graphique montre la distance au dernier sommet du mélange (orange) et de chaque jambe seule. Le tableau donne les pires mois du mélange et ce qu'a fait chaque jambe. Les deux modèles perdent le même mois à peine plus souvent que s'ils étaient indépendants, et leurs rendements quotidiens ne sont presque pas liés : la plupart des pires mois de l'un sont amortis par l'autre. Le seul vrai épisode commun reste février–mars 2023.")}`;
     return h + LIM;
@@ -387,7 +419,7 @@
       synth: () => tableau(el, ["Point", "Résultat"], S.synth(M)),
       sens: () => sens(el, M.sens, M.base, S.seuil), departs: () => departs(el, M.departs), "departs-t": () => departsTable(el, M.departs),
       mc: () => mcHist(el, M.mc), "mc-t": () => mcTable(el, M.mc, S.recent), hz: () => hasardHist(el, M.hasard), "hz-t": () => hasardTable(el, M.hasard, S.hz),
-      esp: () => espChart(el, M.esperance), "esp-t": () => espTable(el, M.esperance), "cagr-t": () => cagrTable(el, M.esperance), "dist-m": () => distHist(el, M.distrib, "mois", "mois"), "dist-q": () => distHist(el, M.distrib, "trim", "trimestres"), "dist-t": () => distTable(el, M.distrib), "camp-t": () => campTable(el, M.campagnes),
+      esp: () => espChart(el, M.esperance), "esp-t": () => espTable(el, M.esperance), "cagr-t": () => cagrTable(el, M.esperance), "dist-m": () => distHist(el, M.distrib, "mois", "mois"), "dist-q": () => distHist(el, M.distrib, "trim", "trimestres"), "dist-t": () => distTable(el, M.distrib), "sous": () => sousHist(el, M.sous), "sous-t": () => sousTable(el, M.sous), "camp-t": () => campTable(el, M.campagnes),
       cal: () => calendrier(el, M.mois), "cal-t": () => calTable(el, M.mois, S.nom), sourire: () => sourire(el, M.mois),
       poids: () => poidsChart(el, M.poids),
       bandes: () => tableau(el, ["Rééquilibrage", "Par an", "2018–2022 : Sharpe / recul / par an", "2023–2026"], M.bandes.map((r) => [r.b, f1(r.par_an), st(r), st2(r)])),
