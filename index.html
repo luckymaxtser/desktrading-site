@@ -221,7 +221,7 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 
     <div class="dt-card dt-sec" id="graph-mc-crypto" data-embeddable>
       <h2 class="dt-h2">Suivi réel face à ses habitudes (bandes Monte-Carlo)</h2>
-      <p class="dt-sub">Version v5.1 (exécutée). Bandes calculées sur la v5 rejouée (sans la coupe après rebond). Zones bleues : 90 % (clair) et 50 % (foncé) de 10 000 futurs simulés à partir des rendements rejoués 2023–2026, hors construction ; pointillé : futur médian ; trait plein : le suivi réel depuis le 14/12/2026 (base 100). Sous la zone claire : nettement moins bien que d'habitude, à creuser (marché changé, habitudes trop flatteuses ou malchance), pas un verdict. Aucune désactivation automatique.</p>
+      <p class="dt-sub">Version v5.1 (exécutée). Bandes calculées sur la v5.1 rejouée. Zones bleues : 90 % (clair) et 50 % (foncé) de 10 000 futurs simulés à partir des rendements rejoués 2023–2026, hors construction ; pointillé : futur médian ; trait plein : le suivi réel depuis le 14/12/2026 (base 100). Sous la zone claire : nettement moins bien que d'habitude, à creuser (marché changé, habitudes trop flatteuses ou malchance), pas un verdict. Aucune désactivation automatique.</p>
       <div class="dt-fig" data-draw="mc-c" data-source="dg_mc_crypto" style="min-height:300px"></div>
       <h3 class="dt-h2" style="margin-top:16px;font-size:15px">Recul depuis le sommet : réel contre 50 %, 5 % et 1 % des futurs simulés</h3>
       <div class="dt-fig" data-draw="mc-c-dd" data-source="dg_mc_crypto" style="min-height:150px"></div>
@@ -283,7 +283,7 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
   </section>
   <section id="diagnostic" class="dt-sec" hidden>
     <div class="dt-row">
-      <div><h2 class="dt-h2">Diagnostic du modèle, 2018 à aujourd'hui</h2><p class="dt-sub">Calculé le 15/12/2026 sur la v5 (v4 + frein de volatilité + levier ×2, tout en contrats perpétuels), rejouée depuis 2018. « Construction » = 2018–2022, années qui ont servi à bâtir le modèle (flatteuses). « Hors construction » = 2023–2026, plus honnêtes.</p></div>
+      <div><h2 class="dt-h2">Diagnostic du modèle, 2018 à aujourd'hui</h2><p class="dt-sub">Calculé le 16/12/2026 sur la v5.1 (v5 + coupe de la vente après rebond ; frein de volatilité, levier ×2, contrats perpétuels), rejouée depuis 2018. « Construction » = 2018–2022, années qui ont servi à bâtir le modèle (flatteuses). « Hors construction » = 2023–2026, plus honnêtes.</p></div>
       <select class="dash-select dt-sel" id="dg-periode" aria-label="Période des tableaux"><option>2023–2026 (hors construction)</option><option>2018–2022 (construction)</option><option>Toute la période</option></select>
     </div>
 
@@ -1887,4 +1887,4 @@ dash.draw("arch-etf", (tb) => archTable(tb, "ETF"));
 dash.draw("mc-e", (el) => window.DT.mcFan(el, "dg_mc_etf", "etf_capital", "A", "l'ETF A"));
 dash.draw("mc-e-dd", (el) => window.DT.mcRecul(el, "dg_mc_etf", "etf_capital", "A"));
 </script>
-</div><link rel="stylesheet" href="theme.css"><script src="ameliorations.js"></script><script src="robustesse.js"></script><p class="site-pied">Mise à jour automatique : <span id="maj">16/12/2026 01:26 UTC</span>. Paper trading : aucun ordre réel, pas un conseil financier.</p></body></html>
+</div><link rel="stylesheet" href="theme.css"><script src="ameliorations.js"></script><script src="robustesse.js"></script><p class="site-pied">Mise à jour automatique : <span id="maj">16/12/2026 01:55 UTC</span>. Paper trading : aucun ordre réel, pas un conseil financier.</p></body></html>

@@ -1,13 +1,9 @@
 date,actif,position,si_garde_10j_pct,verdict
-2018-04-16 00:00,ETH,Vendeuse,-15.76,Stop utile
 2018-11-14 20:00,BTC,Acheteuse,-27.17,Stop utile
 2019-06-27 20:00,BTC,Acheteuse,4.1,Stop coûteux
-2020-04-06 16:00,ETH,Vendeuse,-6.98,Stop utile
 2021-05-19 12:00,ETH,Acheteuse,-9.93,Stop utile
 2021-09-22 00:00,SOL,Acheteuse,29.99,Stop coûteux
-2022-07-16 20:00,ETH,Vendeuse,-2.23,Stop utile
 2022-11-08 20:00,ETH,Acheteuse,-8.03,Stop utile
-2023-01-03 16:00,SOL,Vendeuse,-28.42,Stop utile
 2024-01-22 16:00,SOL,Acheteuse,10.02,Stop coûteux
 2024-04-12 20:00,SOL,Acheteuse,3.54,Stop coûteux
 2024-12-20 12:00,ETH,Acheteuse,10.29,Stop coûteux
