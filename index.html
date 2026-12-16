@@ -16,8 +16,12 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 :where(#dash-root) svg text{fill:var(--color-fg-muted);font-size:11px;font-family:var(--font-anthropic-sans)}
 .dash-select{font:inherit;font-size:13px;color:var(--color-fg);background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:6px;padding:4px 8px}
 .dt-heat div{font-size:11px;padding:6px 1px}
-[data-draw="heat"],[data-draw="e-heat"]{overflow-x:auto}
-[data-draw="heat"] .dt-heat,[data-draw="e-heat"] .dt-heat{min-width:620px}
+[data-draw="heat"],[data-draw="e-heat"],[data-draw="hist"],[data-draw$="-heat"]{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#dash-root .dt-heat{min-width:620px!important}
+.dt-tabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.dt-tabs::-webkit-scrollbar{display:none}
+.dt-tab{flex:0 0 auto!important;white-space:nowrap}
+@media (max-width:600px){#dash-root{padding:10px}.dt-table{font-size:12px}.pv-dates input{max-width:130px}}
 #carte-mensuel,#carte-etf-mensuel,#carte-comparaison,#carte-etf-comparaison{grid-column:1/-1}
 .pv-barre{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
 .pv-ligne{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
@@ -1882,4 +1886,4 @@ dash.draw("arch-etf", (tb) => archTable(tb, "ETF"));
 dash.draw("mc-e", (el) => window.DT.mcFan(el, "dg_mc_etf", "etf_capital", "A", "l'ETF A"));
 dash.draw("mc-e-dd", (el) => window.DT.mcRecul(el, "dg_mc_etf", "etf_capital", "A"));
 </script>
-</div><script src="ameliorations.js"></script><p class="site-pied">Mise à jour automatique : <span id="maj">16/12/2026 00:27 UTC</span>. Paper trading : aucun ordre réel, pas un conseil financier.</p></body></html>
+</div><script src="ameliorations.js"></script><p class="site-pied">Mise à jour automatique : <span id="maj">16/12/2026 00:58 UTC</span>. Paper trading : aucun ordre réel, pas un conseil financier.</p></body></html>

@@ -47,6 +47,19 @@
     el.__done = true;
     const card = el.closest(".dt-card"); CUR = card && VIEW[card.id] ? VIEW[card.id] : null;
     try { fn(el); } catch (e) { console.error("dessin " + name, e); } finally { CUR = null; }
+    eclaircir(el);
+  }
+  /* évite les étiquettes d'axe qui se chevauchent (petits écrans) : masque celles qui touchent la précédente */
+  function eclaircir(el) {
+    el.querySelectorAll("g.axis").forEach((g) => {
+      let fin = -Infinity, haut = -Infinity;
+      g.querySelectorAll("g.tick text").forEach((t) => {
+        t.style.opacity = "";
+        const r = t.getBoundingClientRect(); if (!r.width) return;
+        const horiz = Math.abs(r.top - haut) < 2 || haut === -Infinity;
+        if (horiz && r.left < fin + 6) t.style.opacity = "0"; else { fin = r.right; haut = r.top; }
+      });
+    });
   }
   function run(name) { document.querySelectorAll(`[data-draw="${CSS.escape(name)}"]`).forEach((el) => runOne(name, el)); }
   function runAll() { for (const k in CALC) delete CALC[k].v; document.querySelectorAll("[data-draw]").forEach((el) => { el.__done = false; }); Object.keys(DRAW).forEach(run); }
