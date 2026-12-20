@@ -849,7 +849,8 @@ dash.draw("cartes", (el) => {
       line.append("span").text(` : ${f1(Math.abs(w) * 100)}\u00a0% du capital, soit ${f0(Math.abs(pos))} USDT (environ ${qty(pos)} ${r.actif} à ${f2(px)} $). Aucun ordre : l'écart avec la cible (${f1(Math.abs(tgt) * 100)}\u00a0%) est trop petit pour payer des frais.`);
     } else {
       line.append("b").text(`Rester sans position sur ${r.actif}`);
-      line.append("span").text(Math.abs(tgt) > 0.001 ? ` : cible ${f1(tgt * 100)}\u00a0%, en attente du prochain rééquilibrage.` : " : le signal est trop faible pour prendre position.");
+      const coupe = num(r.coupe_en_cours) === 1 && Math.abs(num(r.poids_avant_coupe)) > 0.001;
+      line.append("span").text(Math.abs(tgt) > 0.001 ? ` : cible ${f1(tgt * 100)}\u00a0%, en attente du prochain rééquilibrage.` : coupe ? ` : la vente (${f1(Math.abs(num(r.poids_avant_coupe)) * 100)}\u00a0% du capital) est suspendue par la coupe après rebond (3 jours après une hausse de plus de 6\u00a0% en 24 h). Le signal reste vendeur (${sgn2(num(r.signal))}) : la position reviendra à la fin de la coupe si la tendance tient.` : " : le signal est trop faible pour prendre position.");
     }
     if (isFinite(stop) && Math.abs(w) > 0.001) card.append("div").attr("class", "dt-stop")
       .text(w < 0 ? `Stop de protection : racheter si ${r.actif} clôture une bougie 4 h au-dessus de ${f0(stop)} $.` : `Stop de protection : revendre si ${r.actif} clôture une bougie 4 h sous ${f0(stop)} $.`);
@@ -1887,4 +1888,4 @@ dash.draw("arch-etf", (tb) => archTable(tb, "ETF"));
 dash.draw("mc-e", (el) => window.DT.mcFan(el, "dg_mc_etf", "etf_capital", "A", "l'ETF A"));
 dash.draw("mc-e-dd", (el) => window.DT.mcRecul(el, "dg_mc_etf", "etf_capital", "A"));
 </script>
-</div><link rel="stylesheet" href="theme.css"><script src="ameliorations.js"></script><script src="robustesse.js"></script><p class="site-pied">Mise à jour automatique : <span id="maj">20/12/2026 20:10 UTC</span>. Paper trading : aucun ordre réel, pas un conseil financier.</p></body></html>
+</div><link rel="stylesheet" href="theme.css"><script src="ameliorations.js"></script><script src="robustesse.js"></script><p class="site-pied">Mise à jour automatique : <span id="maj">20/12/2026 22:44 UTC</span>. Paper trading : aucun ordre réel, pas un conseil financier.</p></body></html>
